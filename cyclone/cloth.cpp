@@ -7,9 +7,9 @@ cyclone::Cloth::Cloth(real width, real height, real spacing, Vector3 startingPos
 
     if (rotate)
     {
-        for (int y = 0; y < height - 1; y++)
+        for (int y = 0; y <= height - 1; y++)
         {
-            for (int x = 0; x < width - 1; x++)
+            for (int x = 0; x <= width - 1; x++)
             {
                 VerletParticle *p = new VerletParticle(clothMass, Vector3{startingPos.x + x * spacing, startingPos.y, startingPos.z + y * spacing});
 
