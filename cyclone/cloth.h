@@ -19,6 +19,9 @@ namespace cyclone
 
 	private:
 
+
+		std::vector<std::vector<VerletParticle*>> mTestParticles;
+
 		std::vector<VerletParticle*> m_particles;
 		std::vector<Stick*> m_sticks;
 

@@ -1,6 +1,7 @@
 #pragma once
 #include "core.h"
 #include "stick.h"
+#include <vector>
 
 namespace cyclone
 {
@@ -27,10 +28,14 @@ namespace cyclone
 
 
 		void addStick(Stick* stick, int index) { m_sticks[index] = stick; }
+
+		void addNewStick(Stick* stick) { newSticks.push_back(stick); }
+
+
 		void pin() { m_isAnchor = true; }
 
-		//Stick[2]
-
+		Stick* getStick1() { return m_sticks[0]; }
+		Stick* getStick2() { return m_sticks[1]; }
 
 	private:
 		Vector3 m_position = Vector3{ 0, 0, 0 };
@@ -39,6 +44,11 @@ namespace cyclone
 
 		Vector3 m_acceleration = cyclone::Vector3{ 0, -9.8f, 0 };
 		real m_damping = 0.995;
+
+
+		std::vector<Stick*> incomingSticks;
+
+		std::vector<Stick*> newSticks;
 
 		Stick* m_sticks[2] = { nullptr }; // one horizontal and one vertical stick referenced
 

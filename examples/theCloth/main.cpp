@@ -6,11 +6,13 @@
 #include <imgui.h>
 #include <rlImGui.h>
 #include <vector>
+#include <cstring>
 
 #include <ew/camera.h>
 
 #include <cyclone/cloth.h>
 
+#include "rlgl.h"
 #include "ew/conversions.h"
 
 struct AppSettings {
@@ -21,6 +23,13 @@ struct AppSettings {
     int currentLayout = 0;
     Color cubeColor = RED;
     std::vector<cyclone::Vector3> pointList;
+
+    cyclone::Vector3 clothOrigin = {-10, 10, 5};
+
+    int clothWidth = 10;
+    int clothHeight = 10;
+    float clothSpacing = 2.0f;
+    float pointMass = 1.0f;
 
 }_appSettings;
 
@@ -37,6 +46,7 @@ int main() {
    //--------------------------------------------------------------------------------------
     SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "Hello World");
+
 
     rlImGuiSetup(true);
     Camera3D camera = { 0 };
@@ -68,7 +78,8 @@ int main() {
     float accumulator = 0;
 
     // THE CLOTH
-    cyclone::Cloth theCloth = cyclone::Cloth(5, 5, 2, cyclone::Vector3{ -10, 10, 0 }, 1);
+    cyclone::Cloth theCloth = cyclone::Cloth(_appSettings.clothWidth, _appSettings.clothHeight,
+                                             _appSettings.clothSpacing, _appSettings.clothOrigin, _appSettings.pointMass);
 
     // For raycasting things
     cyclone::VerletParticle* hitParticle = nullptr;
@@ -79,7 +90,7 @@ int main() {
         //Seconds between previous frame and this one
         float deltaTime = GetFrameTime();
         accumulator += deltaTime;
-        
+
         //Input
         if (IsMouseButtonPressed(MOUSE_RIGHT_BUTTON)) {
             DisableCursor();
@@ -180,22 +191,21 @@ int main() {
         //Drawing
         BeginDrawing();
 
-
-       
-
-
         //3D mode draws objects in right-handed vector space
         BeginMode3D(camera);
         ClearBackground(SKYBLUE);
 
         // Drawing the Points
-        for (int i = 0; i < theCloth.getParticles().size(); i++)
+
+        int numPoints = theCloth.getParticles().size();
+
+        for (int i = 0; i < numPoints; i++)
         {
             DrawSphere(ew::CTR(theCloth.getParticles()[i]->getCurrentPosition()), 0.5, RED);
         }
 
         // Drawing the Sticks
-        for (int i = 0; i < theCloth.getSticks().size(); i++)
+        for (int i = 0; i < numPoints; i++)
         {
             if (theCloth.getSticks()[i]->getIsActive())
             {
@@ -203,6 +213,25 @@ int main() {
             }
         }
 
+        // Drawing the Polygons
+        rlDisableBackfaceCulling();
+
+
+        for (int y = 0; y < _appSettings.clothHeight ; y++) {
+            for (int x = 0; x < _appSettings.clothWidth ; x++) {
+                cyclone::Vector3 a = theCloth.getParticles().at(0)->getCurrentPosition();
+                cyclone::Vector3 b = theCloth.getParticles().at(1)->getCurrentPosition();
+                cyclone::Vector3 c = theCloth.getParticles().at(10)->getCurrentPosition();
+                cyclone::Vector3 d = theCloth.getParticles().at(11)->getCurrentPosition();
+                Vector3 topLeft = ew::CTR(a);
+                Vector3 topRight = ew::CTR(b);
+                Vector3 bottomLeft = ew::CTR(c);
+                Vector3 bottomRight = ew::CTR(d);
+                DrawTriangle3D(topLeft, bottomLeft, topRight, BLUE);   // counter-clockwise = front face
+                DrawTriangle3D(topRight, bottomLeft, bottomRight, BLUE);
+            }
+        }
+        rlEnableBackfaceCulling();
 
         switch (_appSettings.currentLayout)
         {
