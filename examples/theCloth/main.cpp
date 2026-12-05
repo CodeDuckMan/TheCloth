@@ -81,6 +81,11 @@ int main() {
     cyclone::Cloth theCloth = cyclone::Cloth(_appSettings.clothWidth, _appSettings.clothHeight,
                                              _appSettings.clothSpacing, _appSettings.clothOrigin, _appSettings.pointMass);
 
+    // For raycasting things
+    cyclone::VerletParticle* hitParticle = nullptr;
+    bool isDragging = false;
+    float hitParticleInverseMass;
+
     while (!WindowShouldClose()) {
         //Seconds between previous frame and this one
         float deltaTime = GetFrameTime();
@@ -96,6 +101,74 @@ int main() {
         //Only allow movement if the cursor is hidden
         if (IsCursorHidden()) {
             ew::UpdateFlyCamera(&camera, deltaTime);
+        }
+        if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+        {
+            // For cutting the Cloth
+            Ray ray = GetScreenToWorldRay(GetMousePosition(), camera);
+
+            for (int i = 0; i < theCloth.getParticles().size(); i++)
+            {
+
+
+                cyclone::VerletParticle* p = theCloth.getParticles()[i];
+                RayCollision rayCollision = GetRayCollisionSphere(ray, ew::CTR(p->getCurrentPosition()), 1);
+
+
+                /*if (rayCollision.hit)
+                {
+                    p.get
+                }*/
+
+                cyclone::Stick* s = theCloth.getSticks()[i];
+
+
+
+                //RayCollision rayCollision = GetRayCollisionSphere(ray, ew::CTR(s->getCenterPosition()), 1);
+
+                // need to check if mouse ray is between particle 1 and 2
+
+                //std::cout << s->getCenterPosition().x << ", " << s->getCenterPosition().y << ", " << s->getCenterPosition().z << "\n";
+
+                /*if (rayCollision.hit)
+                {
+                    s->Break();
+                }*/
+
+                //GetRaycol
+            }
+
+
+            // For dragging particles
+            /*Ray ray = GetScreenToWorldRay(GetMousePosition(), camera);
+            for (int i = 0; i < theCloth.getParticles().size(); i++)
+            {
+                cyclone::VerletParticle* p = theCloth.getParticles()[i];
+                RayCollision rayCollision = GetRayCollisionSphere(ray, ew::CTR(p->getCurrentPosition()), 1);
+
+                if (rayCollision.hit)
+                {
+                    isDragging = true;
+                    hitParticle = p;
+
+                    Vector3 startDragPoint = rayCollision.point;
+
+                    hitParticleInverseMass = hitParticle->getInverseMass();
+
+                    Vector3 currentDragPoint = rayCollision.point;
+                    float dragDistance = Vector3Distance(startDragPoint, currentDragPoint);
+
+                    p->setInverseMass(0);
+                    p->setCurrentPosition(ew::RTC(ray.position + ray.direction * dragDistance));
+                    p->setPreviousPosition(ew::RTC(ray.position + ray.direction * dragDistance));
+                }
+
+            }*/
+        }
+        if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT))
+        {
+            // For dragging particles
+            //if (hitParticle != nullptr) hitParticle->setInverseMass(hitParticleInverseMass);
         }
 
 
@@ -134,7 +207,10 @@ int main() {
         // Drawing the Sticks
         for (int i = 0; i < numPoints; i++)
         {
-            DrawLine3D(ew::CTR(theCloth.getSticks()[i]->getParticleOne()->getCurrentPosition()), ew::CTR(theCloth.getSticks()[i]->getParticleTwo()->getCurrentPosition()), WHITE);
+            if (theCloth.getSticks()[i]->getIsActive())
+            {
+                DrawLine3D(ew::CTR(theCloth.getSticks()[i]->getParticleOne()->getCurrentPosition()), ew::CTR(theCloth.getSticks()[i]->getParticleTwo()->getCurrentPosition()), WHITE);
+            }
         }
 
         // Drawing the Polygons

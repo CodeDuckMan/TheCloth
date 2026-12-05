@@ -29,6 +29,9 @@ namespace cyclone
 		void addStick(Stick* stick, int index) { m_sticks[index] = stick; }
 		void pin() { m_isAnchor = true; }
 
+		//Stick[2]
+
+
 	private:
 		Vector3 m_position = Vector3{ 0, 0, 0 };
 		Vector3 m_previousPos = m_position;
