@@ -26,8 +26,8 @@ namespace cyclone
 		void setPreviousPosition(Vector3 pos) { m_previousPos = pos; }
 
 
-		void addStick(Stick* stick, int index) { m_sticks[index] = stick; }
-		void pin() { m_isAnchor = true; }
+		void addStick(Stick* stick, int index) { m_outgoingSticks[index] = stick; stick->getParticleTwo()->m_incomingSticks[index] = stick; }
+		void setAnchor(bool isAnchor) { m_isAnchor = isAnchor; }
 
 		//Stick[2]
 
@@ -40,7 +40,8 @@ namespace cyclone
 		Vector3 m_acceleration = cyclone::Vector3{ 0, -9.8f, 0 };
 		real m_damping = 0.995;
 
-		Stick* m_sticks[2] = { nullptr }; // one horizontal and one vertical stick referenced
+		Stick* m_outgoingSticks[2] = { nullptr }; // one horizontal and one vertical stick referenced
+		Stick* m_incomingSticks[2] = { nullptr }; // one horizontal and one vertical stick referenced
 
 		bool m_isAnchor = false;
 	};

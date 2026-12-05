@@ -21,7 +21,7 @@ struct AppSettings {
     Vector2 mousePosition;
 
     int currentLayout = 0;
-    Color cubeColor = RED;
+    Color pointColor = RED;
     std::vector<cyclone::Vector3> pointList;
 
     cyclone::Vector3 clothOrigin = {-10, 10, 5};
@@ -57,7 +57,7 @@ int main() {
     camera.projection = CAMERA_PERSPECTIVE;     // Camera projection type - perspective vs orthographic
 
     // Function Introduction
-    void SetupLayout(int layout);
+    void SetupLayout(int layout, cyclone::Cloth theCloth);
 
     const char* layoutNames[] = { "TopAnchored", "OneAnchor", "TwoAnchors", "FourAnchors" };
     static_assert(IM_ARRAYSIZE(layoutNames) == static_cast<int>(Layouts::COUNT), "Array size mismatch");
@@ -69,7 +69,6 @@ int main() {
     Model sphereModel = LoadModelFromMesh(GenMeshSphere(0.5, 4, 4));
 
     // Point Stuff
-    SetupLayout(0);
 
 
 
@@ -85,6 +84,9 @@ int main() {
     cyclone::VerletParticle* hitParticle = nullptr;
     bool isDragging = false;
     float hitParticleInverseMass;
+
+    // Layout setup
+    SetupLayout(0, theCloth);
 
     while (!WindowShouldClose()) {
         //Seconds between previous frame and this one
@@ -201,7 +203,7 @@ int main() {
 
         for (int i = 0; i < numPoints; i++)
         {
-            DrawSphere(ew::CTR(theCloth.getParticles()[i]->getCurrentPosition()), 0.5, RED);
+            DrawSphere(ew::CTR(theCloth.getParticles()[i]->getCurrentPosition()), 0.5, _appSettings.pointColor);
         }
 
 
@@ -232,59 +234,17 @@ int main() {
         switch (_appSettings.currentLayout)
         {
             default: // This is top anchor
-                for (int i = 0; i < _appSettings.currentLayout + 1; i++)
-                {
-                    DrawModel(cubeModel, {static_cast<float>(i) * 5, 0, 0}, 1.0f, _appSettings.cubeColor);
-                    DrawModelWires(cubeModel, { static_cast<float>(i) * 5,0,0 }, 1.0f, BLACK);
-
-                }
-                for (auto point: _appSettings.pointList)
-                {
-                    DrawModel(sphereModel, { ew::CTR(point)}, 1.0f, _appSettings.cubeColor);
-                    DrawModelWires(sphereModel, { ew::CTR(point)}, 1.0f, BLACK);
-                }
 
                 break;
 
             case static_cast<int>(Layouts::OneAnchor):
-                for (int i = 0; i < _appSettings.currentLayout + 1; i++)
-                {
-                    DrawModel(cubeModel, {static_cast<float>(i) * 5, 0, 0}, 1.0f, _appSettings.cubeColor);
-                    DrawModelWires(cubeModel, { static_cast<float>(i) * 5,0,0 }, 1.0f, BLACK);
-                }
-                for (auto point: _appSettings.pointList)
-                {
-                    DrawModel(sphereModel, { ew::CTR(point)}, 1.0f, _appSettings.cubeColor);
-                    DrawModelWires(sphereModel, { ew::CTR(point)}, 1.0f, BLACK);
-                }
 
                 break;
 
             case static_cast<int>(Layouts::TwoAnchors):
-                for (int i = 0; i < _appSettings.currentLayout + 1; i++)
-                {
-                    DrawModel(cubeModel, {static_cast<float>(i) * 5, 0, 0}, 1.0f, _appSettings.cubeColor);
-                    DrawModelWires(cubeModel, { static_cast<float>(i) * 5,0,0 }, 1.0f, BLACK);
-                }
-                for (auto point: _appSettings.pointList)
-                {
-                    DrawModel(sphereModel, { ew::CTR(point)}, 1.0f, _appSettings.cubeColor);
-                    DrawModelWires(sphereModel, { ew::CTR(point)}, 1.0f, BLACK);
-                }
-
                 break;
 
             case static_cast<int>(Layouts::FourAnchors):
-                for (int i = 0; i < _appSettings.currentLayout + 1; i++)
-                {
-                    DrawModel(cubeModel, {static_cast<float>(i) * 5, 0, 0}, 1.0f, _appSettings.cubeColor);
-                    DrawModelWires(cubeModel, { static_cast<float>(i) * 5,0,0 }, 1.0f, BLACK);
-                }
-                for (auto point: _appSettings.pointList)
-                {
-                    DrawModel(sphereModel, { ew::CTR(point)}, 1.0f, _appSettings.cubeColor);
-                    DrawModelWires(sphereModel, { ew::CTR(point)}, 1.0f, BLACK);
-                }
 
                 break;
         }
@@ -306,7 +266,7 @@ int main() {
 
         if (ImGui::Combo(" ", &_appSettings.currentLayout, layoutNames, IM_ARRAYSIZE(layoutNames)))
         {
-            SetupLayout((int)_appSettings.currentLayout);
+            SetupLayout((int)_appSettings.currentLayout, theCloth);
         }
 
         ImGui::End();
@@ -321,52 +281,35 @@ int main() {
     CloseWindow();
 }
 
-void SetupLayout(int layout)
+void SetupLayout(int layout, cyclone::Cloth theCloth)
 {
+
+    theCloth = cyclone::Cloth(_appSettings.clothWidth, _appSettings.clothHeight,
+                                             _appSettings.clothSpacing, _appSettings.clothOrigin, _appSettings.pointMass);
     switch (layout)
     {
         default: // This is top anchor
-            _appSettings.cubeColor = RED;
-            _appSettings.pointList.clear();
+            _appSettings.pointColor = RED;
 
-            for (int i = 0; i < layout + 1; i++)
+            for (int i = 0; i < _appSettings.clothWidth; i++)
             {
-                float angle = (2.0f * PI * static_cast<float>(i)) / static_cast<float>(layout) + 1.0f;
-                _appSettings.pointList.emplace_back( cosf(angle), sinf(angle) + 5, 0 );
+                theCloth.getParticles().at(i)->setAnchor(true);
             }
             break;
 
-        case 1:
-            _appSettings.cubeColor = BLUE;
-            _appSettings.pointList.clear();
+        case 1: // this is one anchor
+            _appSettings.pointColor = BLUE;
 
-            for (int i = 0; i < layout + 1; i++)
-            {
-                float angle = (2.0f * PI * i) / layout + 1;
-                _appSettings.pointList.emplace_back( cosf(angle), sinf(angle) + 5, 0 );
-            }
             break;
 
-        case 2:
-            _appSettings.cubeColor = GREEN;
-            _appSettings.pointList.clear();
+        case 2: // this is two anchors
+            _appSettings.pointColor = GREEN;
 
-            for (int i = 0; i < layout + 1; i++)
-            {
-                float angle = (2.0f * PI * i) / layout + 1;
-                _appSettings.pointList.emplace_back( cosf(angle), sinf(angle) + 5, 0 );
-            }
             break;
 
-        case 3:
-            _appSettings.cubeColor = YELLOW;
-            _appSettings.pointList.clear();
+        case 3: // this is thee anchors
+            _appSettings.pointColor = YELLOW;
 
-            for (int i = 0; i < layout + 1; i++)
-            {
-                float angle = (2.0f * PI * i) / layout + 1;
-                _appSettings.pointList.emplace_back( cosf(angle), sinf(angle) + 5, 0 );
-            }
             break;
     }
 }

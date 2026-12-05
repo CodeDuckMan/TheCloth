@@ -27,10 +27,10 @@ cyclone::Cloth::Cloth(real width, real height, real spacing, Vector3 startingPos
 				m_sticks.push_back(s);
 			}
 
-			// the two anchor points (pin sets the isAnchor mem variable to true so it doesn't get updated by forces in integration)
-			if (y == 0 && (x == 0 || x == width - 1)) {
-				p->pin();
-			}
+			// // the two anchor points (pin sets the isAnchor mem variable to true so it doesn't get updated by forces in integration)
+			// if (y == 0 && (x == 0 || x == width - 1)) {
+			// 	p->pin();
+			// }
 
 			m_particles.push_back(p);
 		}
@@ -52,4 +52,9 @@ void cyclone::Cloth::integrate(real dt)
 		}
 	}
 	
+}
+
+void cyclone::Cloth::setAnchorPoint(int pointX, int pointY, bool isAnchor)
+{
+	this->m_particles.at(pointX + pointY)->setAnchor(isAnchor);
 }

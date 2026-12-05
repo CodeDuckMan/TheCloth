@@ -12,7 +12,7 @@ namespace cyclone
 		Cloth(real width, real height, real spacing, Vector3 startingPos, real clothMass); // rn num of segments is for both width and height
 
 		void integrate(real dt);
-
+		void setAnchorPoint(int pointX, int pointY, bool isAnchor);
 
 		const std::vector<cyclone::VerletParticle*>& getParticles() const { return m_particles; }
 		const std::vector<cyclone::Stick*>& getSticks() const { return m_sticks; }
