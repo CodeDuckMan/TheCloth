@@ -3,6 +3,7 @@
 #include <vector>
 #include "verletParticle.h"
 #include "stick.h"
+#include "BoxCollider.h"
 
 namespace cyclone
 {
@@ -18,8 +19,15 @@ namespace cyclone
 
 		void particlesPinned(bool particlesPinned);
 
+		void addCollider(BoxCollider* collider);
 
 	private:
+		//box collision
+		void collideWithBoxes(bool applyFriction);
+		std::vector<BoxCollider*> m_Colliders;
+		real m_CollisionRadius = 0.5f;
+		real m_friction = 0.3f;
+
 
 		std::vector<VerletParticle*> m_particles;
 		std::vector<Stick*> m_sticks;

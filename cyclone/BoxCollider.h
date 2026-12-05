@@ -6,8 +6,13 @@
 #define GPR350_BOXCOLLIDERS_H
 #include "Collider.h"
 
+
+
 namespace cyclone
 {
+    class VerletParticle;
+    class RigidBody;
+
     class BoxCollider : public Collider
     {
         Vector3 halfSize;
@@ -20,6 +25,8 @@ namespace cyclone
         Vector3 getAxis(unsigned int index) const;
         real sizeAlongAxis(const BoxCollider& box, Vector3 axis) const;
         static bool axisOverlap(const BoxCollider& boxOne, const BoxCollider& boxTwo, const Vector3& axis, const Vector3& toCenter);
+        bool resolveParticle(VerletParticle* particle, real radius, real friction, bool applyFriction);
+
 
     };
 } // cyclone

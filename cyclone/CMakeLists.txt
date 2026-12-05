@@ -7,6 +7,7 @@ set(cyclone_sources
 		"stick.cpp"
 		"BoxCollider.cpp"
 		"Collider.cpp"
+		"RigidBody.cpp"
 )
 set(cyclone_headers
 	"precision.h"
@@ -17,6 +18,7 @@ set(cyclone_headers
 		"stick.h"
 		"BoxCollider.h"
 		"Collider.h"
+		"RigidBody.h"
 )
 
 set(cyclone_INC_DIR
