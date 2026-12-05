@@ -28,6 +28,8 @@ namespace cyclone
 
 		void addStick(Stick* stick, int index) { m_sticks[index] = stick; }
 		void pin() { m_isAnchor = true; }
+		void unpin() { m_isAnchor = false; }
+		bool isAnchor() const { return m_isAnchor; }
 
 	private:
 		Vector3 m_position = Vector3{ 0, 0, 0 };

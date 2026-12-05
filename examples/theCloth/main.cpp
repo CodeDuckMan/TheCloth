@@ -18,7 +18,7 @@ struct AppSettings {
     Vector3 position; //Position of the cube
     Vector2 mousePosition;
 
-    int currentLayout = 0;
+    int currentLayout = 3;
     Color cubeColor = RED;
     std::vector<cyclone::Vector3> pointList;
 
@@ -60,6 +60,7 @@ int main() {
 
     // Point Stuff
     SetupLayout(0);
+    bool particlesAnchored = true;
 
 
 
@@ -68,7 +69,7 @@ int main() {
     float accumulator = 0;
 
     // THE CLOTH
-    cyclone::Cloth theCloth = cyclone::Cloth(10, 10, 2, cyclone::Vector3{ -10, 10, 0 }, 1);
+    cyclone::Cloth theCloth = cyclone::Cloth(10, 10, 2, cyclone::Vector3{ -10, 10, 0 }, 1, true);
 
     while (!WindowShouldClose()) {
         //Seconds between previous frame and this one
@@ -209,6 +210,9 @@ int main() {
         {
             SetupLayout((int)_appSettings.currentLayout);
         }
+
+        if (ImGui::Button("Un Pin Corners", ImVec2(32.0f, 32.0f)))
+            theCloth.particlesPinned(!particlesAnchored);
 
         ImGui::End();
 
