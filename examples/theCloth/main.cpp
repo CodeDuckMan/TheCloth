@@ -204,25 +204,15 @@ int main() {
             DrawSphere(ew::CTR(theCloth.getParticles()[i]->getCurrentPosition()), 0.5, RED);
         }
 
-        // Drawing the Sticks
-        for (int i = 0; i < numPoints; i++)
-        {
-            if (theCloth.getSticks()[i]->getIsActive())
-            {
-                DrawLine3D(ew::CTR(theCloth.getSticks()[i]->getParticleOne()->getCurrentPosition()), ew::CTR(theCloth.getSticks()[i]->getParticleTwo()->getCurrentPosition()), WHITE);
-            }
-        }
 
         // Drawing the Polygons
         rlDisableBackfaceCulling();
-
-
-        for (int y = 0; y < _appSettings.clothHeight ; y++) {
-            for (int x = 0; x < _appSettings.clothWidth ; x++) {
-                cyclone::Vector3 a = theCloth.getParticles().at(0)->getCurrentPosition();
-                cyclone::Vector3 b = theCloth.getParticles().at(1)->getCurrentPosition();
-                cyclone::Vector3 c = theCloth.getParticles().at(10)->getCurrentPosition();
-                cyclone::Vector3 d = theCloth.getParticles().at(11)->getCurrentPosition();
+        for (int y = 0; y < _appSettings.clothHeight - 1; y++) {
+            for (int x = 0; x < _appSettings.clothWidth - 1 ; x++) {
+                cyclone::Vector3 a = theCloth.getParticles().at(x + y * _appSettings.clothWidth)->getCurrentPosition();
+                cyclone::Vector3 b = theCloth.getParticles().at((x + 1) + y * _appSettings.clothWidth)->getCurrentPosition();
+                cyclone::Vector3 c = theCloth.getParticles().at(x + (y + 1) * _appSettings.clothWidth)->getCurrentPosition();
+                cyclone::Vector3 d = theCloth.getParticles().at((x + 1) + (y + 1) * _appSettings.clothWidth)->getCurrentPosition();
                 Vector3 topLeft = ew::CTR(a);
                 Vector3 topRight = ew::CTR(b);
                 Vector3 bottomLeft = ew::CTR(c);
@@ -233,6 +223,12 @@ int main() {
         }
         rlEnableBackfaceCulling();
 
+
+        // Drawing the Sticks
+        for (cyclone::Stick* s : theCloth.getSticks()) {
+            DrawLine3D(ew::CTR(s->getParticleOne()->getCurrentPosition()),
+                       ew::CTR(s->getParticleTwo()->getCurrentPosition()), WHITE);
+        }
         switch (_appSettings.currentLayout)
         {
             default: // This is top anchor
@@ -292,8 +288,6 @@ int main() {
 
                 break;
         }
-
-        DrawGrid(100, 1.0f);
 
         EndMode3D();
 
