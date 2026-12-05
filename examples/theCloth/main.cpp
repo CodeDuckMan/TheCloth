@@ -11,6 +11,7 @@
 #include <ew/camera.h>
 
 #include <cyclone/cloth.h>
+#include <cyclone/RigidBody.h>
 
 #include "rlgl.h"
 #include "ew/conversions.h"
@@ -20,7 +21,7 @@ struct AppSettings {
     Vector3 position; //Position of the cube
     Vector2 mousePosition;
 
-    int currentLayout = 0;
+    int currentLayout = 3;
     Color cubeColor = RED;
     std::vector<cyclone::Vector3> pointList;
 
@@ -65,27 +66,43 @@ int main() {
     // Cube Stuff
     cyclone::Vector3 cubePosition(0.0f, 0.0f, 0.0f);
     float cubeYaw = 0.0f;
-    Model cubeModel = LoadModelFromMesh(GenMeshCube(2, 2, 2));
+    Model cubeModel = LoadModelFromMesh(GenMeshCube(5, 5, 5));
     Model sphereModel = LoadModelFromMesh(GenMeshSphere(0.5, 4, 4));
 
+    cyclone::RigidBody boxBody(cyclone::Vector3(0.0f, 0.0f, 10.0f), cyclone::Vector3(0.0f, 0.0f, 0.0f), cyclone::Vector3(0.0f, 0.0f, 0.0f), 1, 1, 0);
+    boxBody.calculateDerivedData();
+
+    cyclone::BoxCollider boxCollider(cyclone::Vector3(5, 5, 5));
+    boxCollider.setBody(&boxBody);
+    boxCollider.updateInternals();
+
+    Model rigidBodyModel = LoadModelFromMesh(GenMeshCube(10, 10, 10));
+
+    boxBody.setPosition(cyclone::Vector3(0,0,10));
+
+    cyclone::Vector3 bp = boxBody.getPosition();
+    cyclone::Vector3 ca = boxCollider.getAxis(3);
+    printf("body pos: %f %f %f\n", bp.x, bp.y, bp.z);
+    printf("collider: %f %f %f\n", ca.x, ca.y, ca.z);
     // Point Stuff
     SetupLayout(0);
-
-
+    bool particlesAnchored = true;
 
     // For a fixed update
     float fixedTimeStep = 0.01f;
     float accumulator = 0;
 
     // THE CLOTH
+    cyclone::Cloth theCloth = cyclone::Cloth(10, 10, 2, cyclone::Vector3{ -10, 10, 0 }, 1, true);
     cyclone::Cloth theCloth = cyclone::Cloth(_appSettings.clothWidth, _appSettings.clothHeight,
                                              _appSettings.clothSpacing, _appSettings.clothOrigin, _appSettings.pointMass);
 
-    // For raycasting things
-    cyclone::VerletParticle* hitParticle = nullptr;
-    bool isDragging = false;
+    theCloth.addCollider(&boxCollider);
+    boxBody.calculateDerivedData();
     float hitParticleInverseMass;
-
+    bool isDragging = false;
+    cyclone::VerletParticle* hitParticle = nullptr;
+    // For raycasting things
     while (!WindowShouldClose()) {
         //Seconds between previous frame and this one
         float deltaTime = GetFrameTime();
@@ -194,6 +211,9 @@ int main() {
         //3D mode draws objects in right-handed vector space
         BeginMode3D(camera);
         ClearBackground(SKYBLUE);
+
+        DrawModel(rigidBodyModel, ew::CTR(boxCollider.getAxis(3)), 1.0f, WHITE);
+        DrawModelWires(rigidBodyModel, ew::CTR(boxCollider.getAxis(3)), 1.0f, BLACK);
 
         // Drawing the Points
 
@@ -308,6 +328,9 @@ int main() {
         {
             SetupLayout((int)_appSettings.currentLayout);
         }
+
+        if (ImGui::Button("Un Pin Corners", ImVec2(32.0f, 32.0f)))
+            theCloth.particlesPinned(!particlesAnchored);
 
         ImGui::End();
 

@@ -5,6 +5,9 @@ set(cyclone_sources
 		"verletParticle.cpp"
 		"cloth.cpp"
 		"stick.cpp"
+		"BoxCollider.cpp"
+		"Collider.cpp"
+		"RigidBody.cpp"
 )
 set(cyclone_headers
 	"precision.h"
@@ -12,7 +15,10 @@ set(cyclone_headers
 	"cyclone.h"
 		"verletParticle.h"
 		"cloth.h"
-		"stick.cpp"
+		"stick.h"
+		"BoxCollider.h"
+		"Collider.h"
+		"RigidBody.h"
 )
 
 set(cyclone_INC_DIR
