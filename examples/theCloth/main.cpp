@@ -107,10 +107,6 @@ int main() {
         //Drawing
         BeginDrawing();
 
-
-       
-
-
         //3D mode draws objects in right-handed vector space
         BeginMode3D(camera);
         ClearBackground(SKYBLUE);
