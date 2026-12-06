@@ -41,6 +41,38 @@ enum class Layouts {
     COUNT // Helper to track total items
 };
 
+// Helper function that creates the transform matrix for drawing the stick cylinder mesh to be used when raycasting
+// Need to pass in the two positions for the start and end of teh cylinder (kind of like DrawModelCylinderEX)
+// Cant put it in the stick class because then Stick.h will need to know about raylib which starts to cause some spaghetti
+Matrix GetStickTransform(Vector3 particleOnePos, Vector3 particleTwoPos)
+{
+    // Since we need to subtract the vector positions from each other to get the vector between them,
+    // this makes particleOnePos the lower point so the stick doesn't point downward,
+    // need to do this because QuaternionFromVector3ToVector3 can't rotate (0, 1, 0) into (0, -1, 0), 
+    // because the function can't pick which way to flip dowanward so we just keep it always pointing in the positive y direction
+    // in drawing this is fine because a cylinder draw from eitehr starting point looks the same
+    if (particleTwoPos.y < particleOnePos.y)
+    {
+        Vector3 tmp = particleOnePos;
+        particleOnePos = particleTwoPos;
+        particleTwoPos = tmp;
+    }
+
+    Vector3 diff = Vector3Subtract(particleTwoPos, particleOnePos); // Gets the vector difference between both points (the direction and teh length)
+    float length = Vector3Length(diff); // Getting the magnitude (length) of the difference vector to figure out the distance between the two points
+    
+
+    Vector3 dir = Vector3Scale(diff, 1.0f / length); // Normalizes the vector to get the direction the cylinder should draw in (dividing by length normalizes)
+    Quaternion q = QuaternionFromVector3ToVector3({ 0, 1, 0 }, dir); // Rotates from (0, 1, 0) to the stick's direction and stores that rotation in a quaternion so the stick is rotated correctly
+
+    // Combines the previous steps into one matrix.
+    // Matrix Scale stretches the cylinder only along the y so it's now length tall. x and z stay the same so the radius of the cylinder doesn't change
+    // Quaternion to Matrix turns the stored rotation of the stick into a matrix for matrix math and makes the stick rotate correctly
+    // Matrix Translate makes the stick start at the 'particleOnPos' (could have been switched to particle two's position if it's y was lower),
+    // also since we already have the direction and length the stick needs to go in we don't need to directly set the end point because the rest already handles it stopping at the right position
+    return MatrixScale(1.0f, length, 1.0f) * QuaternionToMatrix(q) * MatrixTranslate(particleOnePos.x, particleOnePos.y, particleOnePos.z);
+}
+
 int main() {
     // Initialization
    //--------------------------------------------------------------------------------------
@@ -77,13 +109,23 @@ int main() {
     float accumulator = 0;
 
     // THE CLOTH
-    cyclone::Cloth theCloth = cyclone::Cloth(_appSettings.clothWidth, _appSettings.clothHeight,
-                                             _appSettings.clothSpacing, _appSettings.clothOrigin, _appSettings.pointMass);
+    /*cyclone::Cloth theCloth = cyclone::Cloth(_appSettings.clothWidth, _appSettings.clothHeight,
+                                             _appSettings.clothSpacing, _appSettings.clothOrigin, _appSettings.pointMass);*/
+
+    cyclone::Cloth theCloth = cyclone::Cloth(10, 10, 2, cyclone::Vector3{ -10, 30, 0 }, 1);
 
     // For raycasting things
     cyclone::VerletParticle* hitParticle = nullptr;
     bool isDragging = false;
     float hitParticleInverseMass;
+
+    // For drawing the sticks
+    Mesh stickMesh = GenMeshCylinder(0.1f, 1, 5);
+    Model stickModel = LoadModelFromMesh(stickMesh);
+    Material stickMaterial = LoadMaterialDefault();
+
+    // Used for 'particle cutting'
+    float mouseRadius = 20.0f;
 
     // Layout setup
     SetupLayout(0, theCloth);
@@ -109,68 +151,34 @@ int main() {
             // For cutting the Cloth
             Ray ray = GetScreenToWorldRay(GetMousePosition(), camera);
 
-            for (int i = 0; i < theCloth.getParticles().size(); i++)
+            Vector2 mouse = GetMousePosition();
+
+            for (int i = 0; i < theCloth.getSticks().size(); i++)
             {
-
-
-                cyclone::VerletParticle* p = theCloth.getParticles()[i];
-                RayCollision rayCollision = GetRayCollisionSphere(ray, ew::CTR(p->getCurrentPosition()), 1);
-
-
-                /*if (rayCollision.hit)
-                {
-                    p.get
-                }*/
 
                 cyclone::Stick* s = theCloth.getSticks()[i];
 
+                if (!s->getIsActive()) continue;
 
+                Vector2 a = GetWorldToScreen(ew::CTR(s->getParticleOne()->getCurrentPosition()), camera);
+                Vector2 b = GetWorldToScreen(ew::CTR(s->getParticleTwo()->getCurrentPosition()), camera);
 
-                //RayCollision rayCollision = GetRayCollisionSphere(ray, ew::CTR(s->getCenterPosition()), 1);
+                // This way of cutting involves checking if the mouse clicked close to an end of a stick and break the sticks thats in the mouse's radius
+                // a and b = particle positions converted from world space to screen pixels to compare the position directly with the mouse position since the mouse position is also in screen pixels
+                // Vector2Distance gets the distance between the mouse and each stick's end that is within a radius
+                // (this is the equivalent to the Pikuma article source from the doc)
+                if (Vector2Distance(a, mouse) < mouseRadius || Vector2Distance(b, mouse) < mouseRadius)
+                {
+                    s->Break();
+                }
 
-                // need to check if mouse ray is between particle 1 and 2
-
-                //std::cout << s->getCenterPosition().x << ", " << s->getCenterPosition().y << ", " << s->getCenterPosition().z << "\n";
-
-                /*if (rayCollision.hit)
+                // This way involves cutting the actual sticks individually
+                /*RayCollision rayCollision = GetRayCollisionMesh(ray, stickMesh, GetStickTransform(ew::CTR(s->getParticleOne()->getCurrentPosition()), ew::CTR(s->getParticleTwo()->getCurrentPosition())));
+                if (rayCollision.hit)
                 {
                     s->Break();
                 }*/
-
-                //GetRaycol
             }
-
-
-            // For dragging particles
-            /*Ray ray = GetScreenToWorldRay(GetMousePosition(), camera);
-            for (int i = 0; i < theCloth.getParticles().size(); i++)
-            {
-                cyclone::VerletParticle* p = theCloth.getParticles()[i];
-                RayCollision rayCollision = GetRayCollisionSphere(ray, ew::CTR(p->getCurrentPosition()), 1);
-
-                if (rayCollision.hit)
-                {
-                    isDragging = true;
-                    hitParticle = p;
-
-                    Vector3 startDragPoint = rayCollision.point;
-
-                    hitParticleInverseMass = hitParticle->getInverseMass();
-
-                    Vector3 currentDragPoint = rayCollision.point;
-                    float dragDistance = Vector3Distance(startDragPoint, currentDragPoint);
-
-                    p->setInverseMass(0);
-                    p->setCurrentPosition(ew::RTC(ray.position + ray.direction * dragDistance));
-                    p->setPreviousPosition(ew::RTC(ray.position + ray.direction * dragDistance));
-                }
-
-            }*/
-        }
-        if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT))
-        {
-            // For dragging particles
-            //if (hitParticle != nullptr) hitParticle->setInverseMass(hitParticleInverseMass);
         }
 
 
@@ -206,6 +214,14 @@ int main() {
             DrawSphere(ew::CTR(theCloth.getParticles()[i]->getCurrentPosition()), 0.5, _appSettings.pointColor);
         }
 
+        // Drawing the Sticks
+        for (int i = 0; i < theCloth.getSticks().size(); i++)
+        {
+            if (theCloth.getSticks()[i]->getIsActive())
+            {
+               DrawMesh(stickMesh, stickMaterial, GetStickTransform(ew::CTR(theCloth.getSticks()[i]->getParticleOne()->getCurrentPosition()), ew::CTR(theCloth.getSticks()[i]->getParticleTwo()->getCurrentPosition())));
+            }
+        }
 
         // Drawing the Polygons
         rlDisableBackfaceCulling();
