@@ -7,7 +7,7 @@ namespace cyclone
 	class VerletParticle;
 
 	struct stick
-	{
+	{ 
 		Vector3 point1;
 		Vector3 point2;
 	};
@@ -30,7 +30,6 @@ namespace cyclone
 		void Break() { m_isActive = false; }
 
 		bool getIsActive() { return m_isActive; }
-
 
 	private:
 		VerletParticle* m_particle1;

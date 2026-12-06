@@ -10,12 +10,6 @@ cyclone::Cloth::Cloth(real width, real height, real spacing, Vector3 startingPos
 		{
 			VerletParticle* p = new VerletParticle(clothMass, Vector3{ startingPos.x + x * spacing, startingPos.y - y * spacing, startingPos.z });
 
-			
-
-			//mTestParticles[]
-
-
-
 			if (x != 0) {
 				VerletParticle* leftPoint = m_particles[m_particles.size() - 1];
 				Stick* s = new Stick(p, leftPoint, spacing);
@@ -33,19 +27,13 @@ cyclone::Cloth::Cloth(real width, real height, real spacing, Vector3 startingPos
 				m_sticks.push_back(s);
 			}
 
-			p->pin();
 			// the two anchor points (pin sets the isAnchor mem variable to true so it doesn't get updated by forces in integration)
-			/*if (y == 0 && (x == 0 || x == width - 1)) {
+			if (y == 0 && (x == 0 || x == width - 1)) {
 				p->pin();
-			}*/
+			}
 
 			m_particles.push_back(p);
 		}
-	}
-
-	for (int i = 0; i < m_particles.size(); i++)
-	{
-		//if(i)
 	}
 }
 
@@ -56,12 +44,12 @@ void cyclone::Cloth::integrate(real dt)
 		m_particles[i]->integrate(dt);
 	}
 
-	/*for (int i = 0; i < m_constraintIterations; i++)
+	for (int i = 0; i < m_constraintIterations; i++)
 	{
 		for (int i = 0; i < m_sticks.size(); i++)
 		{
 			m_sticks[i]->distanceConstraint(m_stickLength);
 		}
-	}*/
+	}
 	
 }
