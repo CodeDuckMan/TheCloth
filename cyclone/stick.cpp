@@ -7,8 +7,6 @@ cyclone::Stick::Stick(VerletParticle* p1, VerletParticle* p2, real length)
 	m_particle2 = p2;
 	m_length = length;
 
-	m_stickStruct.point1 = m_particle1->getCurrentPosition();
-	m_stickStruct.point2 = m_particle2->getCurrentPosition();
 }
 
 cyclone::real cyclone::Stick::getDistance()
@@ -17,15 +15,12 @@ cyclone::real cyclone::Stick::getDistance()
 	real dY = m_particle1->getCurrentPosition().y - m_particle2->getCurrentPosition().y;
 	real dZ = m_particle1->getCurrentPosition().z - m_particle2->getCurrentPosition().z;
 
-	return sqrt(dX * dX + dY * dY + dZ + dZ); // magnitude (length)
+	return sqrt(dX * dX + dY * dY + dZ * dZ); // magnitude (length)
 }
 
 void cyclone::Stick::distanceConstraint(real restLength)
 {
 	if (!m_isActive) return; // if stick is broken don't integrate it
-
-	m_stickStruct.point1 = m_particle1->getCurrentPosition();
-	m_stickStruct.point2 = m_particle2->getCurrentPosition();
 
 	real weight1 = m_particle1->getInverseMass();
 	real weight2 = m_particle2->getInverseMass();

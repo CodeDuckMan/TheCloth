@@ -37,6 +37,8 @@ namespace cyclone
 		Stick* getStick1() { return m_sticks[0]; }
 		Stick* getStick2() { return m_sticks[1]; }
 
+		const bool getIsAnchor() { return m_isAnchor; }
+
 	private:
 		Vector3 m_position = Vector3{ 0, 0, 0 };
 		Vector3 m_previousPos = m_position;

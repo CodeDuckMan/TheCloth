@@ -6,12 +6,6 @@ namespace cyclone
 {
 	class VerletParticle;
 
-	struct stick
-	{ 
-		Vector3 point1;
-		Vector3 point2;
-	};
-
 	class Stick
 	{
 	public:
@@ -29,7 +23,9 @@ namespace cyclone
 
 		void Break() { m_isActive = false; }
 
-		bool getIsActive() { return m_isActive; }
+		const bool getIsActive() const { return m_isActive; }
+
+		const real getLength() const { return m_length; }
 
 	private:
 		VerletParticle* m_particle1;
@@ -38,8 +34,6 @@ namespace cyclone
 		real m_length;
 
 		bool m_isActive = true;
-
-		stick m_stickStruct;
 
 	};
 }

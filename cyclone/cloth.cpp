@@ -28,8 +28,10 @@ cyclone::Cloth::Cloth(real width, real height, real spacing, Vector3 startingPos
 			}
 
 			// the two anchor points (pin sets the isAnchor mem variable to true so it doesn't get updated by forces in integration)
-			if (y == 0 && (x == 0 || x == width - 1)) {
+			if (y == 0 && (x == 0 || x == width - 1))
+			{
 				p->pin();
+				m_anchorParticles.push_back(p);
 			}
 
 			m_particles.push_back(p);

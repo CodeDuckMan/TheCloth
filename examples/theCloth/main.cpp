@@ -113,12 +113,7 @@ int main() {
     /*cyclone::Cloth theCloth = cyclone::Cloth(_appSettings.clothWidth, _appSettings.clothHeight,
                                              _appSettings.clothSpacing, _appSettings.clothOrigin, _appSettings.pointMass);*/
 
-    cyclone::Cloth theCloth = cyclone::Cloth(10, 10, 2, cyclone::Vector3{ -10, 30, 0 }, 1);
-
-    // For raycasting things
-    cyclone::VerletParticle* hitParticle = nullptr;
-    bool isDragging = false;
-    float hitParticleInverseMass;
+    cyclone::Cloth theCloth = cyclone::Cloth(10, 10, 2, cyclone::Vector3{ -10, 10, 0 }, 1);
 
     // For drawing the sticks
     Mesh stickMesh = GenMeshCylinder(0.1f, 1, 5);
@@ -127,6 +122,11 @@ int main() {
 
     // Used for 'particle cutting'
     float mouseRadius = 20.0f;
+
+    // For dragging the anchor points
+    bool isDragging = false;
+    float dragDistance = 0.0f;
+    cyclone::VerletParticle* hitParticle = nullptr;
 
     while (!WindowShouldClose()) {
         //Seconds between previous frame and this one
@@ -150,37 +150,80 @@ int main() {
             Ray ray = GetScreenToWorldRay(GetMousePosition(), camera);
 
             Vector2 mouse = GetMousePosition();
+            
 
+            // For Dragging
+            for (int j = 0; j < theCloth.getAnchorParticles().size(); j++)
+            {
+                cyclone::VerletParticle* p = theCloth.getAnchorParticles()[j];
+
+                RayCollision anchorDrag = GetRayCollisionSphere(ray, ew::CTR(theCloth.getAnchorParticles()[j]->getCurrentPosition()), 3);
+
+                if (anchorDrag.hit)
+                {
+                    hitParticle = p;
+
+                    isDragging = true;
+                    dragDistance = Vector3Distance(camera.position, ew::CTR(hitParticle->getCurrentPosition()));
+                }
+            }
+            if (isDragging)
+            {
+                Vector3 targetPos = ray.position + ray.direction * dragDistance;
+
+                hitParticle->setCurrentPosition(ew::RTC(targetPos));
+                hitParticle->setPreviousPosition(ew::RTC(targetPos));
+            }
+
+            // For Cutting and Tearing
             for (int i = 0; i < theCloth.getSticks().size(); i++)
             {
 
                 cyclone::Stick* s = theCloth.getSticks()[i];
 
-                if (!s->getIsActive()) continue;
+/*                if (!s->getIsActive()) continue;
+
+                // Check for Tearing
+                if (s->getDistance() + 1 < s->getLength())
+                {
+                    s->Break();
+                }*/
 
                 Vector2 a = GetWorldToScreen(ew::CTR(s->getParticleOne()->getCurrentPosition()), camera);
                 Vector2 b = GetWorldToScreen(ew::CTR(s->getParticleTwo()->getCurrentPosition()), camera);
 
-                // This way of cutting involves checking if the mouse clicked close to an end of a stick and break the sticks thats in the mouse's radius
-                // a and b = particle positions converted from world space to screen pixels to compare the position directly with the mouse position since the mouse position is also in screen pixels
-                // Vector2Distance gets the distance between the mouse and each stick's end that is within a radius
-                // (this is the equivalent to the Pikuma article source from the doc)
-                if (Vector2Distance(a, mouse) < mouseRadius || Vector2Distance(b, mouse) < mouseRadius)
-                {
-                    s->Break();
-                }
 
-                // This way involves cutting the actual sticks individually
-                /*RayCollision rayCollision = GetRayCollisionMesh(ray, stickMesh, GetStickTransform(ew::CTR(s->getParticleOne()->getCurrentPosition()), ew::CTR(s->getParticleTwo()->getCurrentPosition())));
-                if (rayCollision.hit)
+
+
+                if (!isDragging)
                 {
-                    s->Break();
-                }*/
+                    // This way of cutting involves checking if the mouse clicked close to an end of a stick and break the sticks thats in the mouse's radius
+                    // a and b = particle positions converted from world space to screen pixels to compare the position directly with the mouse position since the mouse position is also in screen pixels
+                    // Vector2Distance gets the distance between the mouse and each stick's end that is within a radius
+                    // (this is the equivalent to the Pikuma article source from the doc)
+                    if (Vector2Distance(a, mouse) < mouseRadius || Vector2Distance(b, mouse) < mouseRadius)
+                    {
+                        s->Break();
+                    }
+
+                    // This way involves cutting the actual sticks individually
+                    RayCollision rayCollision = GetRayCollisionMesh(ray, stickMesh, GetStickTransform(ew::CTR(s->getParticleOne()->getCurrentPosition()), ew::CTR(s->getParticleTwo()->getCurrentPosition())));
+                    if (rayCollision.hit)
+                    {
+                        s->Break();
+                    }
+                }
             }
+
+            
+        }
+        if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT))
+        {
+            isDragging = false;
         }
 
 
-        // Integrating the Cloth
+        // Integrating the Cloth (fixed timestep becuse using verlet particles)
         while (accumulator > fixedTimeStep)
         {
             theCloth.integrate(fixedTimeStep);
@@ -188,6 +231,20 @@ int main() {
         }
 
 
+        for (int i = 0; i < theCloth.getSticks().size(); i++)
+        {
+
+            cyclone::Stick* s = theCloth.getSticks()[i];
+
+            if (!s->getIsActive()) continue;
+
+            // Check for Tearing
+            if (s->getDistance() > s->getLength() * 1.2f)
+            {
+                s->Break();
+            }
+
+        }
         //Spin the cube
         cubeYaw += _appSettings.spinSpeed * deltaTime;
 
@@ -209,7 +266,8 @@ int main() {
 
         for (int i = 0; i < numPoints; i++)
         {
-            DrawSphere(ew::CTR(theCloth.getParticles()[i]->getCurrentPosition()), 0.5, RED);
+            if (theCloth.getParticles()[i]->getIsAnchor()) DrawSphere(ew::CTR(theCloth.getParticles()[i]->getCurrentPosition()), 0.5, BLACK);
+            else DrawSphere(ew::CTR(theCloth.getParticles()[i]->getCurrentPosition()), 0.5, RED);
         }
 
         // Drawing the Sticks
@@ -240,11 +298,7 @@ int main() {
         rlEnableBackfaceCulling();
 
 
-        // Drawing the Sticks
-        for (cyclone::Stick* s : theCloth.getSticks()) {
-            DrawLine3D(ew::CTR(s->getParticleOne()->getCurrentPosition()),
-                       ew::CTR(s->getParticleTwo()->getCurrentPosition()), WHITE);
-        }
+        
         switch (_appSettings.currentLayout)
         {
             default: // This is top anchor
