@@ -17,6 +17,8 @@ namespace cyclone
 		const std::vector<cyclone::VerletParticle*>& getParticles() const { return m_particles; }
 		const std::vector<cyclone::Stick*>& getSticks() const { return m_sticks; }
 
+		const std::vector<cyclone::VerletParticle*>& getAnchorParticles() const { return m_anchorParticles; }
+
 
 	private:
 
@@ -25,6 +27,8 @@ namespace cyclone
 
 		std::vector<VerletParticle*> m_particles;
 		std::vector<Stick*> m_sticks;
+
+		std::vector<VerletParticle*> m_anchorParticles;
 
 		real m_clothWidth;
 		real m_clothHeight;
