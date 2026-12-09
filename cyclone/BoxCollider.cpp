@@ -64,14 +64,14 @@ namespace cyclone
         Vector3 previousPosition = particle->getPreviousPos();
 
         Vector3 center = getAxis(3);
-        Vector3 d = position - center;
+        Vector3 distance = position - center;
 
         real h[3] = {halfSize.x + radius, halfSize.y + radius, halfSize.z + radius};
         real local[3];
 
         for (int i = 0; i < 3; i++)
         {
-            local[i] = d * getAxis(i);
+            local[i] = distance * getAxis(i);
             if (local[i] <= -h[i] || local[i] >= h[i])
                 return false;
         }
@@ -93,11 +93,16 @@ namespace cyclone
         Vector3 velocity = position - previousPosition;
         position += normal * bestFace;
 
-        real vn = velocity * normal;
-        Vector3 vNormal = normal * vn;
+        //how fast its moving along the normal
+        real velocityNormal = velocity * normal;
+
+        //the part of the velocity that points along the normal
+        Vector3 vNormal = normal * velocityNormal;
+
+        //slides along the face
         Vector3 vTangent = velocity - vNormal;
 
-        if (vn < 0)
+        if (velocityNormal < 0)
         {
             vNormal = Vector3(0, 0, 0);
         }

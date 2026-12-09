@@ -7,9 +7,12 @@ cyclone::Cloth::Cloth(real width, real height, real spacing, Vector3 startingPos
 
     if (rotate)
     {
-        for (int y = 0; y <= height - 1; y++)
+        const int cols = static_cast<int>(width);
+        const int rows = static_cast<int>(height);
+
+        for (int y = 0; y < rows; y++)
         {
-            for (int x = 0; x <= width - 1; x++)
+            for (int x = 0; x < cols; x++)
             {
                 VerletParticle *p = new VerletParticle(clothMass, Vector3{startingPos.x + x * spacing, startingPos.y, startingPos.z + y * spacing});
 
@@ -24,52 +27,19 @@ cyclone::Cloth::Cloth(real width, real height, real spacing, Vector3 startingPos
 
                 if (y != 0)
                 {
-                    VerletParticle *upPoint = m_particles[x + (y - 1) * (width + 1)];
+                    VerletParticle *upPoint = m_particles[x + (y - 1) * cols];
                     Stick *s = new Stick(p, upPoint, spacing);
                     upPoint->addStick(s, 1);
                     p->addStick(s, 1);
                     m_sticks.push_back(s);
                 }
 
-                // the two anchor points (pin sets the isAnchor mem variable to true so it doesn't get updated by forces in integration)
-                // if (y == 0 && (x == 0 || x == width) || (x == 0 && (y == 0 || y == height)))
-                // {
-                //     p->pin();
-                // }
-
-                if ((x == 0 || x == width) && (y == 0 || y == height))
+                if ((x == 0 || x == cols - 1) && (y == 0 || y == rows - 1))
                     p->pin();
 
                 m_particles.push_back(p);
             }
         }
-
-        /*auto particleCounter = 0;
-        auto rowCounter = 1;
-        for (auto* particle : m_particles)
-        {
-            if (particleCounter < (width * height) / 2)
-            {
-                particle->setCurrentPosition(particle->getPreviousPos() + Vector3(0, width * height / rowCounter, 0));
-            }
-
-            else if (particleCounter == (width * height) / 2)
-            {
-                particle->setCurrentPosition(particle->getPreviousPos() + Vector3(0, (width * height) / 2, 0));
-            }
-
-            else if (particleCounter > (width * height) / 2)
-            {
-                particle->setCurrentPosition(particle->getPreviousPos() - Vector3(0, (width * height) / rowCounter, 0));
-            }
-
-            particleCounter++;
-
-            if (particleCounter == (width * height) / width)
-            {
-                rowCounter++;
-            }
-        }*/
     }
 
     else
@@ -103,8 +73,6 @@ cyclone::Cloth::Cloth(real width, real height, real spacing, Vector3 startingPos
                 {
                     p->pin();
                 }
-
-
 
                 m_particles.push_back(p);
             }

@@ -25,11 +25,11 @@ struct AppSettings {
     Color cubeColor = RED;
     std::vector<cyclone::Vector3> pointList;
 
-    cyclone::Vector3 clothOrigin = {-10, 10, 5};
+    cyclone::Vector3 clothOrigin = {-10, 10, 0};
 
-    int clothWidth = 10;
-    int clothHeight = 10;
-    float clothSpacing = 2.0f;
+    int clothWidth = 20;
+    int clothHeight = 20;
+    float clothSpacing = 1.0f;
     float pointMass = 1.0f;
 
 }_appSettings;
@@ -93,9 +93,7 @@ int main() {
     float accumulator = 0;
 
     // THE CLOTH
-    cyclone::Cloth theCloth = cyclone::Cloth(10, 10, 2, cyclone::Vector3{ -10, 10, 0 }, 1, true);
-    cyclone::Cloth theCloth = cyclone::Cloth(_appSettings.clothWidth, _appSettings.clothHeight,
-                                             _appSettings.clothSpacing, _appSettings.clothOrigin, _appSettings.pointMass);
+    cyclone::Cloth theCloth = cyclone::Cloth(_appSettings.clothWidth, _appSettings.clothHeight, _appSettings.clothSpacing, _appSettings.clothOrigin, _appSettings.pointMass, true);
 
     theCloth.addCollider(&boxCollider);
     boxBody.calculateDerivedData();
@@ -221,7 +219,7 @@ int main() {
 
         for (int i = 0; i < numPoints; i++)
         {
-            DrawSphere(ew::CTR(theCloth.getParticles()[i]->getCurrentPosition()), 0.5, RED);
+            //DrawSphere(ew::CTR(theCloth.getParticles()[i]->getCurrentPosition()), 0.5, RED);
         }
 
 
@@ -302,8 +300,8 @@ int main() {
                 }
                 for (auto point: _appSettings.pointList)
                 {
-                    DrawModel(sphereModel, { ew::CTR(point)}, 1.0f, _appSettings.cubeColor);
-                    DrawModelWires(sphereModel, { ew::CTR(point)}, 1.0f, BLACK);
+                    //DrawModel(sphereModel, { ew::CTR(point)}, 1.0f, _appSettings.cubeColor);
+                    //DrawModelWires(sphereModel, { ew::CTR(point)}, 1.0f, BLACK);
                 }
 
                 break;
