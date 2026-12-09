@@ -3,13 +3,14 @@
 #include <vector>
 #include "verletParticle.h"
 #include "stick.h"
+#include "BoxCollider.h"
 
 namespace cyclone
 {
 	class Cloth
 	{
 	public:
-		Cloth(real width, real height, real spacing, Vector3 startingPos, real clothMass); // rn num of segments is for both width and height
+		Cloth(real width, real height, real spacing, Vector3 startingPos, real clothMass, bool rotate); // rn num of segments is for both width and height
 
 		void integrate(real dt);
 
@@ -18,12 +19,16 @@ namespace cyclone
 		const std::vector<cyclone::Stick*>& getSticks() const { return m_sticks; }
 
 		const std::vector<cyclone::VerletParticle*>& getAnchorParticles() const { return m_anchorParticles; }
+		void particlesPinned(bool particlesPinned);
 
+		void addCollider(Collider* collider);
 
 	private:
-
-
-		std::vector<std::vector<VerletParticle*>> mTestParticles;
+		//box collision
+		void resolveCollision(bool applyFriction);
+		std::vector<Collider*> m_Colliders;
+		real m_CollisionRadius = 0.5f;
+		real m_friction = 0.3f;
 
 		std::vector<VerletParticle*> m_particles;
 		std::vector<Stick*> m_sticks;
@@ -38,6 +43,8 @@ namespace cyclone
 		real m_constraintIterations = 50;
 
 		real m_stickLength;
+
+		bool m_particlesPinned = true;
 
 	};
 }

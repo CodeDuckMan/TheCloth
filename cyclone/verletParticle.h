@@ -33,6 +33,8 @@ namespace cyclone
 
 
 		void pin() { m_isAnchor = true; }
+		void unpin() { m_isAnchor = false; }
+		bool isAnchor() const { return m_isAnchor; }
 
 		Stick* getStick1() { return m_sticks[0]; }
 		Stick* getStick2() { return m_sticks[1]; }

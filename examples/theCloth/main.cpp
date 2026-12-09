@@ -11,8 +11,10 @@
 #include <ew/camera.h>
 
 #include <cyclone/cloth.h>
+#include <cyclone/RigidBody.h>
 
 #include "rlgl.h"
+#include "cyclone/SphereCollider.h"
 #include "ew/conversions.h"
 
 struct AppSettings {
@@ -20,15 +22,15 @@ struct AppSettings {
     Vector3 position; //Position of the cube
     Vector2 mousePosition;
 
-    int currentLayout = 0;
+    int currentLayout = 3;
     Color cubeColor = RED;
     std::vector<cyclone::Vector3> pointList;
 
-    cyclone::Vector3 clothOrigin = {-10, 10, 5};
+    cyclone::Vector3 clothOrigin = {-10, 10, 0};
 
-    int clothWidth = 10;
-    int clothHeight = 10;
-    float clothSpacing = 2.0f;
+    int clothWidth = 20;
+    int clothHeight = 20;
+    float clothSpacing = 1.0f;
     float pointMass = 1.0f;
 
 }_appSettings;
@@ -97,23 +99,49 @@ int main() {
     // Cube Stuff
     cyclone::Vector3 cubePosition(0.0f, 0.0f, 0.0f);
     float cubeYaw = 0.0f;
-    Model cubeModel = LoadModelFromMesh(GenMeshCube(2, 2, 2));
-    Model sphereModel = LoadModelFromMesh(GenMeshSphere(0.5, 4, 4));
+    Model cubeModel = LoadModelFromMesh(GenMeshCube(5, 5, 5));
 
+    cyclone::RigidBody boxBody(cyclone::Vector3(0.0f, 0.0f, 10.0f), cyclone::Vector3(0.0f, 0.0f, 0.0f), cyclone::Vector3(0.0f, 0.0f, 0.0f), 1, 1, 0);
+    boxBody.calculateDerivedData();
+
+    cyclone::RigidBody sphereBody(cyclone::Vector3(0, 0, 10), cyclone::Vector3(0.0f, 0.0f, 0.0f), cyclone::Vector3(0.0f, 0.0f, 0.0f), 1, 1, 0);
+    sphereBody.calculateDerivedData();
+
+    cyclone::BoxCollider boxCollider(cyclone::Vector3(5, 5, 5));
+
+    cyclone::SphereCollider sphereCollider(2.5);
+
+    boxCollider.setBody(&boxBody);
+    boxCollider.updateInternals();
+
+    sphereCollider.setBody(&sphereBody);
+    sphereCollider.updateInternals();
+
+    Model rigidBodyModel = LoadModelFromMesh(GenMeshCube(10, 10, 10));
+
+    Model sphereModel = LoadModelFromMesh(GenMeshSphere(2.5, 16, 16));
+
+    boxBody.setPosition(cyclone::Vector3(0,0,10));
+
+    cyclone::Vector3 bp = boxBody.getPosition();
+    cyclone::Vector3 ca = boxCollider.getAxis(3);
+    printf("body pos: %f %f %f\n", bp.x, bp.y, bp.z);
+    printf("collider: %f %f %f\n", ca.x, ca.y, ca.z);
     // Point Stuff
     SetupLayout(0);
-
-
+    bool particlesAnchored = true;
 
     // For a fixed update
     float fixedTimeStep = 0.01f;
     float accumulator = 0;
 
     // THE CLOTH
-    /*cyclone::Cloth theCloth = cyclone::Cloth(_appSettings.clothWidth, _appSettings.clothHeight,
-                                             _appSettings.clothSpacing, _appSettings.clothOrigin, _appSettings.pointMass);*/
+    cyclone::Cloth theCloth = cyclone::Cloth(_appSettings.clothWidth, _appSettings.clothHeight, _appSettings.clothSpacing, _appSettings.clothOrigin, _appSettings.pointMass, true);
 
-    cyclone::Cloth theCloth = cyclone::Cloth(10, 10, 2, cyclone::Vector3{ -10, 10, 0 }, 1);
+    theCloth.addCollider(&sphereCollider);
+    boxBody.calculateDerivedData();
+    float hitParticleInverseMass;
+    // For raycasting things
 
     // For drawing the sticks
     Mesh stickMesh = GenMeshCylinder(0.1f, 1, 5);
@@ -260,14 +288,19 @@ int main() {
         BeginMode3D(camera);
         ClearBackground(SKYBLUE);
 
+        DrawModel(sphereModel, ew::CTR(sphereCollider.getAxis(3)), 1.0f, WHITE);
+        DrawModelWires(sphereModel, ew::CTR(sphereCollider.getAxis(3)), 1.0f, BLACK);
+
+        //DrawModel(rigidBodyModel, ew::CTR(boxCollider.getAxis(3)), 1.0f, WHITE);
+        //DrawModelWires(rigidBodyModel, ew::CTR(boxCollider.getAxis(3)), 1.0f, BLACK);
+
         // Drawing the Points
 
         int numPoints = theCloth.getParticles().size();
 
         for (int i = 0; i < numPoints; i++)
         {
-            if (theCloth.getParticles()[i]->getIsAnchor()) DrawSphere(ew::CTR(theCloth.getParticles()[i]->getCurrentPosition()), 0.5, BLACK);
-            else DrawSphere(ew::CTR(theCloth.getParticles()[i]->getCurrentPosition()), 0.5, RED);
+            DrawSphere(ew::CTR(theCloth.getParticles()[i]->getCurrentPosition()), 0.5, RED);
         }
 
         // Drawing the Sticks
@@ -352,8 +385,8 @@ int main() {
                 }
                 for (auto point: _appSettings.pointList)
                 {
-                    DrawModel(sphereModel, { ew::CTR(point)}, 1.0f, _appSettings.cubeColor);
-                    DrawModelWires(sphereModel, { ew::CTR(point)}, 1.0f, BLACK);
+                    //DrawModel(sphereModel, { ew::CTR(point)}, 1.0f, _appSettings.cubeColor);
+                    //DrawModelWires(sphereModel, { ew::CTR(point)}, 1.0f, BLACK);
                 }
 
                 break;
@@ -378,6 +411,9 @@ int main() {
         {
             SetupLayout((int)_appSettings.currentLayout);
         }
+
+        if (ImGui::Button("Un Pin Corners", ImVec2(32.0f, 32.0f)))
+            theCloth.particlesPinned(!particlesAnchored);
 
         ImGui::End();
 
