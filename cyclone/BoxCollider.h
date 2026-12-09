@@ -25,8 +25,7 @@ namespace cyclone
         Vector3 getAxis(unsigned int index) const;
         real sizeAlongAxis(const BoxCollider& box, Vector3 axis) const;
         static bool axisOverlap(const BoxCollider& boxOne, const BoxCollider& boxTwo, const Vector3& axis, const Vector3& toCenter);
-        bool resolveParticle(VerletParticle* particle, real radius, real friction, bool applyFriction);
-
+        bool computePush(const Vector3 &point, real radius, Vector3 &outPush, Vector3 &outNormal) const override;
 
     };
 } // cyclone

@@ -94,7 +94,7 @@ void cyclone::Cloth::integrate(real dt)
             m_sticks[i]->distanceConstraint(m_stickLength);
         }
 
-        collideWithBoxes(i == m_constraintIterations - 1);
+        resolveCollision(i == m_constraintIterations - 1);
     }
 }
 
@@ -110,12 +110,12 @@ void cyclone::Cloth::particlesPinned(bool particlesPinned)
     }
 }
 
-void cyclone::Cloth::addCollider(BoxCollider *collider)
+void cyclone::Cloth::addCollider(Collider *collider)
 {
     m_Colliders.push_back(collider);
 }
 
-void cyclone::Cloth::collideWithBoxes(bool applyFriction)
+void cyclone::Cloth::resolveCollision(bool applyFriction)
 {
     for (auto* particle : m_particles)
     {

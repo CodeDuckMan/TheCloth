@@ -58,62 +58,29 @@ namespace cyclone
         return result;
     }
 
-    bool BoxCollider::resolveParticle(VerletParticle *particle, real radius, real friction, bool applyFriction)
+    bool BoxCollider::computePush(const Vector3& point, real radius, Vector3& outPush, Vector3& outNormal) const
     {
-        Vector3 position = particle->getCurrentPosition();
-        Vector3 previousPosition = particle->getPreviousPos();
-
-        Vector3 center = getAxis(3);
-        Vector3 distance = position - center;
-
-        real h[3] = {halfSize.x + radius, halfSize.y + radius, halfSize.z + radius};
+        Vector3 d = point - getAxis(3);
+        real h[3] = { halfSize.x + radius, halfSize.y + radius, halfSize.z + radius };
         real local[3];
 
         for (int i = 0; i < 3; i++)
         {
-            local[i] = distance * getAxis(i);
+            local[i] = d * getAxis(i);
             if (local[i] <= -h[i] || local[i] >= h[i])
-                return false;
+                return false;             // outside on this axis
         }
 
         int axis = 0;
-        real bestFace = h[0] - real_abs(local[0]);
+        real best = h[0] - real_abs(local[0]);
         for (int i = 1; i < 3; i++)
         {
-            real penetration = h[i] - real_abs(local[i]);
-            if (penetration < bestFace)
-            {
-                bestFace = penetration;
-                axis = i;
-            }
+            real pen = h[i] - real_abs(local[i]);
+            if (pen < best) { best = pen; axis = i; }
         }
 
-        Vector3 normal = getAxis(axis) * (local[axis] >= 0 ? (real) 1 : (real) -1);
-
-        Vector3 velocity = position - previousPosition;
-        position += normal * bestFace;
-
-        //how fast its moving along the normal
-        real velocityNormal = velocity * normal;
-
-        //the part of the velocity that points along the normal
-        Vector3 vNormal = normal * velocityNormal;
-
-        //slides along the face
-        Vector3 vTangent = velocity - vNormal;
-
-        if (velocityNormal < 0)
-        {
-            vNormal = Vector3(0, 0, 0);
-        }
-
-        if (applyFriction)
-            vTangent *= (1 - friction);
-
-        velocity = vNormal + vTangent;
-
-        particle->setCurrentPosition(position);
-        particle->setPreviousPosition(position - velocity);
+        outNormal = getAxis(axis) * (local[axis] >= 0 ? (real)1 : (real)-1);
+        outPush = outNormal * best;
         return true;
     }
 } // cyclone

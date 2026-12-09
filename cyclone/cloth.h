@@ -20,12 +20,12 @@ namespace cyclone
 
 		void particlesPinned(bool particlesPinned);
 
-		void addCollider(BoxCollider* collider);
+		void addCollider(Collider* collider);
 
 	private:
 		//box collision
-		void collideWithBoxes(bool applyFriction);
-		std::vector<BoxCollider*> m_Colliders;
+		void resolveCollision(bool applyFriction);
+		std::vector<Collider*> m_Colliders;
 		real m_CollisionRadius = 0.5f;
 		real m_friction = 0.3f;
 

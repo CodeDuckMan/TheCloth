@@ -8,6 +8,7 @@
 
 namespace cyclone
 {
+    class VerletParticle;
     class RigidBody;
 
     enum class ColliderType
@@ -34,6 +35,9 @@ namespace cyclone
         RigidBody* getRigidBody() const;
         void setBody(RigidBody* body);
         void updateInternals();
+        bool resolveParticle(VerletParticle* particle, real radius, real friction, bool applyFriction) const;
+        virtual bool computePush(const Vector3& point, real radius, Vector3& outPush, Vector3& outNormal) const = 0;
+        void resolveStick(VerletParticle* particleA, VerletParticle* particleB, real radius) const;
 
         //this is what i found to use dynamic_cast for intersection tests in main
         virtual ~Collider() = default;

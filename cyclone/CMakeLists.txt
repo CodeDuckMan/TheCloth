@@ -8,6 +8,7 @@ set(cyclone_sources
 		"BoxCollider.cpp"
 		"Collider.cpp"
 		"RigidBody.cpp"
+		"SphereCollider.cpp"
 )
 set(cyclone_headers
 	"precision.h"
@@ -19,6 +20,7 @@ set(cyclone_headers
 		"BoxCollider.h"
 		"Collider.h"
 		"RigidBody.h"
+		"SphereCollider.h"
 )
 
 set(cyclone_INC_DIR

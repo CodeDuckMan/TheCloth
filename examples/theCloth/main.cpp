@@ -14,6 +14,7 @@
 #include <cyclone/RigidBody.h>
 
 #include "rlgl.h"
+#include "cyclone/SphereCollider.h"
 #include "ew/conversions.h"
 
 struct AppSettings {
@@ -67,16 +68,26 @@ int main() {
     cyclone::Vector3 cubePosition(0.0f, 0.0f, 0.0f);
     float cubeYaw = 0.0f;
     Model cubeModel = LoadModelFromMesh(GenMeshCube(5, 5, 5));
-    Model sphereModel = LoadModelFromMesh(GenMeshSphere(0.5, 4, 4));
 
     cyclone::RigidBody boxBody(cyclone::Vector3(0.0f, 0.0f, 10.0f), cyclone::Vector3(0.0f, 0.0f, 0.0f), cyclone::Vector3(0.0f, 0.0f, 0.0f), 1, 1, 0);
     boxBody.calculateDerivedData();
 
+    cyclone::RigidBody sphereBody(cyclone::Vector3(0, 0, 10), cyclone::Vector3(0.0f, 0.0f, 0.0f), cyclone::Vector3(0.0f, 0.0f, 0.0f), 1, 1, 0);
+    sphereBody.calculateDerivedData();
+
     cyclone::BoxCollider boxCollider(cyclone::Vector3(5, 5, 5));
+
+    cyclone::SphereCollider sphereCollider(2.5);
+
     boxCollider.setBody(&boxBody);
     boxCollider.updateInternals();
 
+    sphereCollider.setBody(&sphereBody);
+    sphereCollider.updateInternals();
+
     Model rigidBodyModel = LoadModelFromMesh(GenMeshCube(10, 10, 10));
+
+    Model sphereModel = LoadModelFromMesh(GenMeshSphere(2.5, 16, 16));
 
     boxBody.setPosition(cyclone::Vector3(0,0,10));
 
@@ -95,7 +106,7 @@ int main() {
     // THE CLOTH
     cyclone::Cloth theCloth = cyclone::Cloth(_appSettings.clothWidth, _appSettings.clothHeight, _appSettings.clothSpacing, _appSettings.clothOrigin, _appSettings.pointMass, true);
 
-    theCloth.addCollider(&boxCollider);
+    theCloth.addCollider(&sphereCollider);
     boxBody.calculateDerivedData();
     float hitParticleInverseMass;
     bool isDragging = false;
@@ -210,8 +221,11 @@ int main() {
         BeginMode3D(camera);
         ClearBackground(SKYBLUE);
 
-        DrawModel(rigidBodyModel, ew::CTR(boxCollider.getAxis(3)), 1.0f, WHITE);
-        DrawModelWires(rigidBodyModel, ew::CTR(boxCollider.getAxis(3)), 1.0f, BLACK);
+        DrawModel(sphereModel, ew::CTR(sphereCollider.getAxis(3)), 1.0f, WHITE);
+        DrawModelWires(sphereModel, ew::CTR(sphereCollider.getAxis(3)), 1.0f, BLACK);
+
+        //DrawModel(rigidBodyModel, ew::CTR(boxCollider.getAxis(3)), 1.0f, WHITE);
+        //DrawModelWires(rigidBodyModel, ew::CTR(boxCollider.getAxis(3)), 1.0f, BLACK);
 
         // Drawing the Points
 
