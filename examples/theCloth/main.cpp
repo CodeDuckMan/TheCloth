@@ -44,6 +44,10 @@ struct AppSettings
     float clothSpacing = 1.0f;
     float pointMass = 1.0f;
 
+    bool showParticles = true;
+    bool cutMode = false;
+    bool doTearing = false;
+
     Vector3 cubeDimensions = {10.0f, 10.0f, 10.0f};
 
     float sphereRadius = 5.0f;
@@ -213,7 +217,6 @@ int main()
     {
 
         cyclone::Cloth &theCloth = *sceneData.cloth;
-        bool tearingOn = (_appSettings.cutMode);
 
         //Seconds between previous frame and this one
         float deltaTime = GetFrameTime();
@@ -266,7 +269,7 @@ int main()
                 input.hitParticle->setPreviousPosition(ew::RTC(targetPos));
             }
 
-            if (tearingOn && !input.isDragging)
+            if (_appSettings.doTearing && !input.isDragging)
             {
                 // For Cutting and Tearing
                 for (auto *stick: theCloth.getSticks())
@@ -309,7 +312,7 @@ int main()
             accumulator -= fixedTimeStep;
         }
 
-        if (tearingOn)
+        if (_appSettings.doTearing)
         {
             for (auto *stick: theCloth.getSticks())
             {
@@ -420,10 +423,18 @@ int main()
             _appSettings.pointMass = 1.0f;
             _appSettings.showParticles = true;
             _appSettings.cutMode = false;
+            _appSettings.windOn = false;
+            _appSettings.doTearing = false;
             _appSettings.cubeDimensions = {10,10,10};
             _appSettings.sphereRadius = 5.0f;
             _appSettings.sphereRings = 32;
             _appSettings.sphereSlices = 32;
+             _appSettings.windDirection[0] = 0.0f;
+             _appSettings.windDirection[1] = 0.0f;
+             _appSettings.windDirection[2] = 1.0f;
+            _appSettings.windSpeed = 10.0f;
+            _appSettings.windStrength = 0.5f;
+            _appSettings.windGust = 0.5f;
 
             requestedScene = _appSettings.currentScene;
         }
@@ -434,6 +445,8 @@ int main()
         ImGui::Checkbox("Show Particles", &_appSettings.showParticles);
 
         ImGui::Checkbox("Allow Cutting", &_appSettings.cutMode);
+
+        ImGui::Checkbox("Allow Tearing", &_appSettings.doTearing);
 
         ImGui::PushItemWidth(100);
 
@@ -494,7 +507,7 @@ int main()
         ImGui::Checkbox("Wind", &_appSettings.windOn);
         ImGui::DragFloat3("Wind Direction", _appSettings.windDirection, 0.05f, -1.0f, 1.0f);
         ImGui::SliderFloat("Wind Speed", &_appSettings.windSpeed, 0.00f, 40.0f);
-        ImGui::SliderFloat("Wind Strength", &_appSettings.windStrength, 0.0f, 1.0f);
+        ImGui::SliderFloat("Wind Strength", &_appSettings.windStrength, 0.0f, 10.0f);
         ImGui::SliderFloat("Gustiness", &_appSettings.windGust, 0.0f, 1.0f);
 
         ImGui::End();
