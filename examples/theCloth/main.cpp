@@ -188,10 +188,6 @@ int main()
     float fixedTimeStep = 0.01f;
     float accumulator = 0;
 
-    // For drawing the sticks
-    Mesh stickMesh = GenMeshCylinder(0.1f, 1, 5);
-    Material stickMaterial = LoadMaterialDefault();
-
     // Used for 'particle cutting'
     float mouseRadius = 20.0f;
 
@@ -205,6 +201,7 @@ int main()
 
     while (!WindowShouldClose())
     {
+
         cyclone::Cloth &theCloth = *sceneData.cloth;
         bool tearingOn = (_appSettings.currentScene == ClothTearing);
 
@@ -321,29 +318,39 @@ int main()
         {
             for (int x = 0; x < _appSettings.clothWidth - 1; x++)
             {
-                cyclone::Vector3 a = theCloth.getParticles().at(x + y * _appSettings.clothWidth)->getCurrentPosition();
-                cyclone::Vector3 b = theCloth.getParticles().at((x + 1) + y * _appSettings.clothWidth)->
-                        getCurrentPosition();
-                cyclone::Vector3 c = theCloth.getParticles().at(x + (y + 1) * _appSettings.clothWidth)->
-                        getCurrentPosition();
-                cyclone::Vector3 d = theCloth.getParticles().at((x + 1) + (y + 1) * _appSettings.clothWidth)->
-                        getCurrentPosition();
-                Vector3 topLeft = ew::CTR(a);
-                Vector3 topRight = ew::CTR(b);
-                Vector3 bottomLeft = ew::CTR(c);
-                Vector3 bottomRight = ew::CTR(d);
-                DrawTriangle3D(topLeft, bottomLeft, topRight, BLUE); // counter-clockwise = front face
-                DrawTriangle3D(topRight, bottomLeft, bottomRight, BLUE);
+                cyclone::VerletParticle* a = theCloth.getParticles().at(x + y * _appSettings.clothWidth);
+                cyclone::VerletParticle* b = theCloth.getParticles().at((x + 1) + y * _appSettings.clothWidth);
+                cyclone::VerletParticle* c = theCloth.getParticles().at(x + (y + 1) * _appSettings.clothWidth);
+                cyclone::VerletParticle* d = theCloth.getParticles().at((x + 1) + (y + 1) * _appSettings.clothWidth);
+
+                if (a->getStick1()->getIsActive() && a->getStick2()->getIsActive()
+                    && b->getStick2()->getIsActive() && c->getStick1()->getIsActive())
+                {
+                    Vector3 topLeft = ew::CTR(a->getCurrentPosition());
+                    Vector3 topRight = ew::CTR(b->getCurrentPosition());
+                    Vector3 bottomLeft = ew::CTR(c->getCurrentPosition());
+                    Vector3 bottomRight = ew::CTR(d->getCurrentPosition());
+
+                    DrawTriangle3D(topLeft, bottomLeft, topRight, BLUE); // counter-clockwise = front face
+                    DrawTriangle3D(topRight, bottomLeft, bottomRight, BLUE);
+                }
             }
         }
-        rlEnableBackfaceCulling();
+
+        for (auto stick: theCloth.getSticks())
+        {
+            if (stick->getIsActive())
+            {
+                DrawLine3D(ew::CTR(stick->getParticleOne()->getCurrentPosition()), ew::CTR(stick->getParticleTwo()->getCurrentPosition()), BLACK);
+            }
+        }
 
         // Draw the particles only in the tearing scene
         if (tearingOn)
         {
             for (auto* particle : theCloth.getParticles())
             {
-                DrawSphere(ew::CTR(particle->getCurrentPosition()), 0.25f, RED);
+                DrawSphereEx(ew::CTR(particle->getCurrentPosition()), 0.25, 4, 4, RED);
             }
         }
 
@@ -396,8 +403,6 @@ int main()
     sceneData.collider.reset();
     sceneData.rigidBody.reset();
     if (sceneData.hasColliderModel) UnloadModel(sceneData.colliderModel);
-    UnloadMesh(stickMesh);
-    UnloadMaterial(stickMaterial);
 
     rlImGuiShutdown();
     CloseWindow();
