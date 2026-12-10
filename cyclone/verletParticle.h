@@ -41,6 +41,8 @@ namespace cyclone
 
 		const bool getIsAnchor() { return m_isAnchor; }
 
+		void addForce(Vector3 force) { m_forceAccumulator += force; }
+
 	private:
 		Vector3 m_position = Vector3{ 0, 0, 0 };
 		Vector3 m_previousPos = m_position;
@@ -49,6 +51,7 @@ namespace cyclone
 		Vector3 m_acceleration = cyclone::Vector3{ 0, -9.8f, 0 };
 		real m_damping = 0.995;
 
+		Vector3 m_forceAccumulator = cyclone::Vector3{ 0, 0, 0 };
 
 		std::vector<Stick*> incomingSticks;
 
