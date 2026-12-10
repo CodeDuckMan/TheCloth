@@ -5,11 +5,14 @@ cyclone::Cloth::Cloth(real width, real height, real spacing, Vector3 startingPos
 {
     m_stickLength = spacing;
 
+    const int cols = static_cast<int>(width);
+    const int rows = static_cast<int>(height);
+
+    m_cols = cols;
+    m_rows = rows;
+
     if (rotate)
     {
-        const int cols = static_cast<int>(width);
-        const int rows = static_cast<int>(height);
-
         for (int y = 0; y < rows; y++)
         {
             for (int x = 0; x < cols; x++)
@@ -44,10 +47,6 @@ cyclone::Cloth::Cloth(real width, real height, real spacing, Vector3 startingPos
 
     else
     {
-
-        const int cols = static_cast<int>(width);
-        const int rows = static_cast<int>(height);
-
         for (int y = 0; y < rows; y++)
         {
             for (int x = 0; x < cols; x++)
@@ -73,9 +72,10 @@ cyclone::Cloth::Cloth(real width, real height, real spacing, Vector3 startingPos
                 }
 
                 // the two anchor points (pin sets the isAnchor mem variable to true so it doesn't get updated by forces in integration)
-                if (y == 0 && (x == 0 || x == cols - 1))
+                if ((y == 0 || y == rows - 1) && (x == 0 || x == cols - 1))
                 {
                     p->pin();
+                    m_anchorParticles.push_back(p);
                 }
 
                 m_particles.push_back(p);
@@ -117,6 +117,60 @@ void cyclone::Cloth::particlesPinned(bool particlesPinned)
 void cyclone::Cloth::addCollider(Collider *collider)
 {
     m_Colliders.push_back(collider);
+}
+
+void cyclone::Cloth::applyWind(const Vector3 &wind, real strength, real deltaTime)
+{
+    auto windOnTriangle = [&](VerletParticle* a, VerletParticle* b, VerletParticle* c)
+    {
+        Vector3 positionA = a->getCurrentPosition();
+        Vector3 positionB = b->getCurrentPosition();
+        Vector3 positionC = c->getCurrentPosition();
+
+        real maxEdge = m_stickLength * 1.5f;
+        real maxEdgeSquare = maxEdge * maxEdge;
+
+        if ((positionB - positionA).squareMagnitude() > maxEdgeSquare ||
+            (positionC - positionA).squareMagnitude() > maxEdgeSquare ||
+            (positionC - positionB).squareMagnitude() > maxEdgeSquare)
+            return;
+
+        Vector3 normal = (positionB - positionA) % (positionC -positionA);
+        real length = normal.magnitude();
+        if (length < 0.00001) return;
+
+        Vector3 unitNormal = normal * (1 / length);
+        real area = length * 0.5f;
+
+        Vector3 velocityA = (positionA - a->getPreviousPos()) * (1 / deltaTime);
+        Vector3 velocityB = (positionB - b->getCurrentPosition()) * (1 / deltaTime);
+        Vector3 velocityC = (positionC - c->getCurrentPosition()) * (1 / deltaTime);
+
+        Vector3 triangleVelocity = (velocityA + velocityB + velocityC) * (1.0f / 3.0f);
+
+        Vector3 relativeWind = wind - triangleVelocity;
+
+        Vector3 force = normal * ((normal * relativeWind) * area * strength);
+
+        Vector3 share = force * (1.0f / 3.0f);
+        a->addForce(share);
+        b->addForce(share);
+        c->addForce(share);
+    };
+
+    for (int y = 0; y < m_rows - 1; y++)
+    {
+        for (int x = 0; x < m_cols - 1; x++)
+        {
+            VerletParticle* particleA = m_particles[x + y * m_cols];
+            VerletParticle* particleB = m_particles[(x + 1) + y * m_cols];
+            VerletParticle* particleC = m_particles[x + (y + 1) * m_cols];
+            VerletParticle* particleD = m_particles[(x + 1) + (y + 1) * m_cols];
+
+            windOnTriangle(particleA, particleC, particleB);
+            windOnTriangle(particleB, particleC, particleD);
+        }
+    }
 }
 
 void cyclone::Cloth::resolveCollision(bool applyFriction)

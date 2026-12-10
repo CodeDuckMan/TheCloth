@@ -23,6 +23,8 @@ namespace cyclone
 
 		void addCollider(Collider* collider);
 
+		void applyWind(const Vector3& wind, real strength, real deltaTime);
+
 	private:
 		//box collision
 		void resolveCollision(bool applyFriction);
@@ -45,6 +47,9 @@ namespace cyclone
 		real m_stickLength;
 
 		bool m_particlesPinned = true;
+
+		int m_cols = 0;
+		int m_rows = 0;
 
 	};
 }
