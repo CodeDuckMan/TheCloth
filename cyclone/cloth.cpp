@@ -143,14 +143,14 @@ void cyclone::Cloth::applyWind(const Vector3 &wind, real strength, real deltaTim
         real area = length * 0.5f;
 
         Vector3 velocityA = (positionA - a->getPreviousPos()) * (1 / deltaTime);
-        Vector3 velocityB = (positionB - b->getCurrentPosition()) * (1 / deltaTime);
-        Vector3 velocityC = (positionC - c->getCurrentPosition()) * (1 / deltaTime);
+        Vector3 velocityB = (positionB - b->getPreviousPos()) * (1 / deltaTime);
+        Vector3 velocityC = (positionC - c->getPreviousPos()) * (1 / deltaTime);
 
         Vector3 triangleVelocity = (velocityA + velocityB + velocityC) * (1.0f / 3.0f);
 
         Vector3 relativeWind = wind - triangleVelocity;
 
-        Vector3 force = normal * ((normal * relativeWind) * area * strength);
+        Vector3 force = unitNormal * ((unitNormal * relativeWind) * area * strength);
 
         Vector3 share = force * (1.0f / 3.0f);
         a->addForce(share);
