@@ -45,6 +45,14 @@ struct AppSettings
     float pointMass = 1.0f;
 
     Scene currentScene = ClothTearing;
+
+    //wind settings
+    bool windOn = false;
+    float windDirection[3] = {0.0f, 0.0f, 1.0f};
+    float windSpeed = 10.0f;
+    float windStrength = 0.5f;
+    float windGust = 0.5f;
+
 } _appSettings;
 
 struct SceneData
@@ -286,6 +294,18 @@ int main()
 
         while (accumulator > fixedTimeStep)
         {
+            if (_appSettings.windOn)
+            {
+                cyclone::Vector3 direction(_appSettings.windDirection[0], _appSettings.windDirection[1], _appSettings.windDirection[2]);
+                if (direction.magnitude() > 0.0001)
+                    direction.normalise();
+
+                float time = (float)GetTime();
+                float gust = 1.0f + _appSettings.windGust * sinf(time * 1.7f) * sinf(time * 0.6f);
+
+                theCloth.applyWind(direction * (_appSettings.windSpeed * gust), _appSettings.windStrength, fixedTimeStep);
+            }
+
             theCloth.integrate(fixedTimeStep);
             accumulator -= fixedTimeStep;
         }
@@ -375,6 +395,13 @@ int main()
 
         if (ImGui::Button("Sphere Collision"))
             requestedScene = SphereCollision;
+
+        ImGui::Separator();
+        ImGui::Checkbox("Wind", &_appSettings.windOn);
+        ImGui::DragFloat3("Wind Direction", _appSettings.windDirection, 0.05f, -1.0f, 1.0f);
+        ImGui::SliderFloat("Wind Speed", &_appSettings.windSpeed, 0.00f, 40.0f);
+        ImGui::SliderFloat("Wind Strength", &_appSettings.windStrength, 0.0f, 1.0f);
+        ImGui::SliderFloat("Gustiness", &_appSettings.windGust, 0.0f, 1.0f);
 
         ImGui::End();
 
