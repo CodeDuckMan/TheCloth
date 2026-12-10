@@ -44,7 +44,15 @@ struct AppSettings
     float clothSpacing = 1.0f;
     float pointMass = 1.0f;
 
+    Vector3 cubeDimensions = {10.0f, 10.0f, 10.0f};
+
+    float sphereRadius = 5.0f;
+    int sphereRings = 32;
+    int sphereSlices = 32;
+
     Scene currentScene = ClothTearing;
+    bool showParticles = true;
+    bool cutMode = false;
 } _appSettings;
 
 struct SceneData
@@ -55,6 +63,9 @@ struct SceneData
 
     Model colliderModel = {0};
     bool hasColliderModel = false;
+
+    std::vector<cyclone::VerletParticle*> anchorParticles;
+
 };
 
 struct Interaction
@@ -63,16 +74,6 @@ struct Interaction
     float dragDistance = 0.0f;
     cyclone::VerletParticle *hitParticle = nullptr;
 };
-
-enum class Layouts
-{
-    TopAnchored = 0,
-    OneAnchor,
-    TwoAnchors,
-    FourAnchors,
-    COUNT // Helper to track total items
-};
-
 
 // Helper function that creates the transform matrix for drawing the stick cylinder mesh to be used when raycasting
 // Need to pass in the two positions for the start and end of teh cylinder (kind of like DrawModelCylinderEX)
@@ -119,6 +120,7 @@ static void LoadScene(SceneData &data, Scene scene, Interaction &input)
     data.cloth.reset();
     data.collider.reset();
     data.rigidBody.reset();
+    data.anchorParticles.clear();
 
     if (data.hasColliderModel)
     {
@@ -134,6 +136,14 @@ static void LoadScene(SceneData &data, Scene scene, Interaction &input)
                                                   _appSettings.clothSpacing, _appSettings.clothOrigin,
                                                   _appSettings.pointMass, horizontal);
 
+    for (auto particle: data.cloth->getParticles())
+    {
+        if (particle->getIsAnchor())
+        {
+            data.anchorParticles.push_back(particle);
+        }
+    }
+
     if (scene == BoxCollision || scene == SphereCollision)
     {
         data.rigidBody = std::make_unique<cyclone::RigidBody>(cyclone::Vector3(0, 0, 10), cyclone::Vector3(0, 0, 0),
@@ -142,12 +152,12 @@ static void LoadScene(SceneData &data, Scene scene, Interaction &input)
 
         if (scene == BoxCollision)
         {
-            data.collider = std::make_unique<cyclone::BoxCollider>(cyclone::Vector3(5, 5, 5));
-            data.colliderModel = LoadModelFromMesh(GenMeshCube(10, 10, 10));
+            data.collider = std::make_unique<cyclone::BoxCollider>(cyclone::Vector3(_appSettings.cubeDimensions.x / 2, _appSettings.cubeDimensions.y / 2, _appSettings.cubeDimensions.z / 2));
+            data.colliderModel = LoadModelFromMesh(GenMeshCube(_appSettings.cubeDimensions.x, _appSettings.cubeDimensions.y, _appSettings.cubeDimensions.z));
         } else
         {
-            data.collider = std::make_unique<cyclone::SphereCollider>(5);
-            data.colliderModel = LoadModelFromMesh(GenMeshSphere(5, 32, 32));
+            data.collider = std::make_unique<cyclone::SphereCollider>(_appSettings.sphereRadius);
+            data.colliderModel = LoadModelFromMesh(GenMeshSphere(_appSettings.sphereRadius, _appSettings.sphereRings, _appSettings.sphereSlices));
         }
 
         data.hasColliderModel = true;
@@ -155,6 +165,7 @@ static void LoadScene(SceneData &data, Scene scene, Interaction &input)
         data.collider->setBody(data.rigidBody.get());
         data.collider->updateInternals();
         data.cloth->addCollider(data.collider.get());
+
     }
 }
 
@@ -177,13 +188,6 @@ int main()
     // Function Introduction
     void SetupLayout(int layout);
 
-    const char *layoutNames[] = {"TopAnchored", "OneAnchor", "TwoAnchors", "FourAnchors"};
-    static_assert(IM_ARRAYSIZE(layoutNames) == static_cast<int>(Layouts::COUNT), "Array size mismatch");
-
-    // Point Stuff
-    SetupLayout(0);
-    bool particlesAnchored = true;
-
     // For a fixed update
     float fixedTimeStep = 0.01f;
     float accumulator = 0;
@@ -203,7 +207,7 @@ int main()
     {
 
         cyclone::Cloth &theCloth = *sceneData.cloth;
-        bool tearingOn = (_appSettings.currentScene == ClothTearing);
+        bool tearingOn = (_appSettings.cutMode);
 
         //Seconds between previous frame and this one
         float deltaTime = GetFrameTime();
@@ -345,12 +349,12 @@ int main()
             }
         }
 
-        // Draw the particles only in the tearing scene
-        if (tearingOn)
+        // Draw the particles only when true
+        if (_appSettings.showParticles)
         {
             for (auto* particle : theCloth.getParticles())
             {
-                DrawSphereEx(ew::CTR(particle->getCurrentPosition()), 0.25, 4, 4, RED);
+                DrawSphereEx(ew::CTR(particle->getCurrentPosition()), 0.1, 3, 3, RED);
             }
         }
 
@@ -363,25 +367,110 @@ int main()
         ImGui::Begin("SETTINGS");
 
         const char *sceneNames[] = {"Default", "Cloth Tearing", "Box Collision", "Sphere Collision"};
+
         ImGui::Text("Scene: %s", sceneNames[_appSettings.currentScene]);
 
-        if (ImGui::Button("Un Pin Corners"))
-            theCloth.particlesPinned(false);
-
-        if (ImGui::Button("Reset Scene"))
-            requestedScene = _appSettings.currentScene;
+        static const char* currentSelection = sceneNames[0];
+        if (ImGui::BeginCombo("##combo", sceneNames[_appSettings.currentScene]))
+        {
+            for (int n = 0; n < IM_ARRAYSIZE(sceneNames); n++)
+            {
+                bool selectionMade = (currentSelection == sceneNames[n]);
+                if (ImGui::Selectable(sceneNames[n], selectionMade))
+                {
+                    currentSelection = sceneNames[n];
+                    requestedScene = n;
+                }
+        }
+            ImGui::EndCombo();
+        }
 
         ImGui::Separator();
 
-        // Buttons only record the request. The scene is swapped after the frame is finished.
-        if (ImGui::Button("Cloth Tearing"))
-            requestedScene = ClothTearing;
+        ImGui::Text("General Settings");
 
-        if (ImGui::Button("Box Collision"))
-            requestedScene = BoxCollision;
+        if (ImGui::Button("Spawn Scene"))
+            requestedScene = _appSettings.currentScene;
 
-        if (ImGui::Button("Sphere Collision"))
-            requestedScene = SphereCollision;
+        ImGui::SameLine();
+
+        if (ImGui::Button("Reset Settings"))
+        {
+            _appSettings.clothWidth = 20;
+            _appSettings.clothHeight = 20;
+            _appSettings.clothSpacing = 1.0f;
+            _appSettings.pointMass = 1.0f;
+            _appSettings.showParticles = true;
+            _appSettings.cutMode = false;
+            _appSettings.cubeDimensions = {10,10,10};
+            _appSettings.sphereRadius = 5.0f;
+            _appSettings.sphereRings = 32;
+            _appSettings.sphereSlices = 32;
+
+            requestedScene = _appSettings.currentScene;
+        }
+
+        if (ImGui::Button("Unpin All Anchors"))
+            theCloth.particlesPinned(false);
+
+        ImGui::Checkbox("Show Particles", &_appSettings.showParticles);
+
+        ImGui::Checkbox("Allow Cutting", &_appSettings.cutMode);
+
+        ImGui::PushItemWidth(100);
+
+        if (ImGui::DragInt("Cloth Width", &_appSettings.clothWidth, 1.0f, 1.0f, 30))
+            requestedScene = _appSettings.currentScene;
+
+        if (ImGui::DragInt("Cloth Height ", &_appSettings.clothHeight, 1.0f, 1.0f, 30))
+            requestedScene = _appSettings.currentScene;
+
+        if (ImGui::DragFloat("Cloth Spacing", &_appSettings.clothSpacing, 0.01f))
+            requestedScene = _appSettings.currentScene;
+
+        if (ImGui::DragFloat("point Mass", &_appSettings.pointMass, 0.01f, 0.1f, 100.0f))
+            requestedScene = _appSettings.currentScene;
+
+        ImGui::PopItemWidth();
+
+        if (_appSettings.currentScene == BoxCollision || _appSettings.currentScene == SphereCollision)
+        {
+            ImGui::Separator();
+
+            ImGui::Text("Scene Specific Settings");
+
+            if (_appSettings.currentScene == BoxCollision )
+            {
+                if (ImGui::DragFloat3("Cube Dimensions", &_appSettings.cubeDimensions.x, 1.0f, 1.0f, 100.0f))
+                    requestedScene = _appSettings.currentScene;
+
+            }
+            else if (_appSettings.currentScene == SphereCollision)
+            {
+                if (ImGui::DragFloat("Sphere Radius", &_appSettings.sphereRadius, 0.10, 0.10, 100.0f))
+                    requestedScene = _appSettings.currentScene;
+
+                if (ImGui::DragInt("Sphere Rings", &_appSettings.sphereRings, 1, 3, 64))
+                    requestedScene = _appSettings.currentScene;
+
+                if (ImGui::DragInt("Sphere Slices", &_appSettings.sphereSlices, 1, 3, 64))
+                    requestedScene = _appSettings.currentScene;
+
+            }
+        }
+
+        ImGui::Separator();
+
+        ImGui::Text("Active Anchor Particles");
+
+        for (int i = 0; i < sceneData.anchorParticles.size(); ++i)
+        {
+            ImGui::PushID(i);
+            ImGui::Text("Anchor %d", i + 1);
+            ImGui::DragFloat3("##" , &sceneData.anchorParticles.at(i)->m_position.x, 0.01f);
+            ImGui::PopID();
+        }
+
 
         ImGui::End();
 
@@ -406,54 +495,4 @@ int main()
 
     rlImGuiShutdown();
     CloseWindow();
-}
-
-void SetupLayout(int layout)
-{
-    switch (layout)
-    {
-        default: // This is top anchor
-            _appSettings.cubeColor = RED;
-            _appSettings.pointList.clear();
-
-            for (int i = 0; i < layout + 1; i++)
-            {
-                float angle = (2.0f * PI * static_cast<float>(i)) / static_cast<float>(layout) + 1.0f;
-                _appSettings.pointList.emplace_back(cosf(angle), sinf(angle) + 5, 0);
-            }
-            break;
-
-        case 1:
-            _appSettings.cubeColor = BLUE;
-            _appSettings.pointList.clear();
-
-            for (int i = 0; i < layout + 1; i++)
-            {
-                float angle = (2.0f * PI * i) / layout + 1;
-                _appSettings.pointList.emplace_back(cosf(angle), sinf(angle) + 5, 0);
-            }
-            break;
-
-        case 2:
-            _appSettings.cubeColor = GREEN;
-            _appSettings.pointList.clear();
-
-            for (int i = 0; i < layout + 1; i++)
-            {
-                float angle = (2.0f * PI * i) / layout + 1;
-                _appSettings.pointList.emplace_back(cosf(angle), sinf(angle) + 5, 0);
-            }
-            break;
-
-        case 3:
-            _appSettings.cubeColor = YELLOW;
-            _appSettings.pointList.clear();
-
-            for (int i = 0; i < layout + 1; i++)
-            {
-                float angle = (2.0f * PI * i) / layout + 1;
-                _appSettings.pointList.emplace_back(cosf(angle), sinf(angle) + 5, 0);
-            }
-            break;
-    }
 }

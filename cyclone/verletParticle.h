@@ -41,8 +41,8 @@ namespace cyclone
 
 		const bool getIsAnchor() { return m_isAnchor; }
 
-	private:
 		Vector3 m_position = Vector3{ 0, 0, 0 };
+	private:
 		Vector3 m_previousPos = m_position;
 		real m_inverseMass;
 
